@@ -10,6 +10,9 @@ import {
 function redirigirACambioPassword() {
 	const { pathname, search } = window.location
 	if (pathname === RUTA_CAMBIO_PASSWORD) return
+	// nosemgrep: javascript.browser.security.open-redirect
+	// Falso positivo: urlCambioPasswordConDestino() arma el destino con la ruta
+	// actual validada (solo rutas internas, ver src/lib/rutas.ts).
 	window.location.replace(urlCambioPasswordConDestino(pathname, search))
 }
 

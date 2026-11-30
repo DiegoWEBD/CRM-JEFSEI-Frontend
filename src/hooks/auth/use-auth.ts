@@ -30,6 +30,10 @@ export const useAuth = () => {
       // de contraseña si está pendiente (una navegación suave dejaría esa
       // pantalla en blanco).
       const next = new URLSearchParams(window.location.search).get('next')
+      // nosemgrep: javascript.browser.security.open-redirect
+      // Falso positivo: destinoSeguro() valida el destino (solo rutas internas,
+      // descarta URLs absolutas, //host, /\host y rutas públicas); si no es
+      // seguro, se usa '/'. Ver src/lib/rutas.ts y sus tests.
       window.location.replace(destinoSeguro(next) ?? '/')
     } catch {
       setError('Credenciales inválidas')
