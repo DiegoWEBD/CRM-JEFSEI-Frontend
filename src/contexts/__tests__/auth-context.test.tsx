@@ -1,5 +1,5 @@
 import { act, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { useAuthContext } from '@/contexts/auth-context'
 import { payloadSesion, codificarJwt } from '@/test/fixtures/sesion'
@@ -94,18 +94,36 @@ describe('AuthContext — ciclo de vida de la sesión', () => {
 		expect(valor('rol')).toBe('false')
 	})
 
-	it('actualiza el usuario al recibir session-refreshed con el nuevo payload', async () => {
+	it('session-refreshed reconsulta la sesión en vez de confiar en el detail del evento', async () => {
 		await renderConSesion(SESION_GERENTE, <Sonda />)
 		expect(valor('usuario')).toBe('Gerente de Prueba')
 
-		const renovada = payloadSesion({
+		// Tras el evento, /get-session devuelve la sesión fresca del servidor.
+		const delServidor = payloadSesion({
 			nombre: 'Gerente Renovado',
 			codigo_permisos: ['CANCELAR_POLIZA', 'REACTIVAR_POLIZA'],
 		})
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(
+				async () =>
+					new Response(JSON.stringify(delServidor), {
+						status: 200,
+						headers: { 'content-type': 'application/json' },
+					}),
+			),
+		)
 
 		await act(async () => {
 			window.dispatchEvent(
-				new CustomEvent('session-refreshed', { detail: renovada }),
+				new CustomEvent('session-refreshed', {
+					// El detail solo trae identidad (los permisos ya no viajan
+					// en el JWT): los datos deben venir de la reconsulta.
+					detail: payloadSesion({
+						nombre: 'Detail Engañoso',
+						codigo_permisos: [],
+					}),
+				}),
 			)
 		})
 
@@ -113,7 +131,7 @@ describe('AuthContext — ciclo de vida de la sesión', () => {
 		expect(valor('todos-los-permisos')).toBe('true')
 	})
 
-	it('no reacciona a un session-refreshed sin payload', async () => {
+	it('session-refreshed sin payload también reconsulta y conserva la sesión', async () => {
 		await renderConSesion(SESION_GERENTE, <Sonda />)
 
 		await act(async () => {
@@ -121,6 +139,7 @@ describe('AuthContext — ciclo de vida de la sesión', () => {
 		})
 
 		expect(valor('usuario')).toBe('Gerente de Prueba')
+		expect(valor('permiso')).toBe('true')
 	})
 })
 

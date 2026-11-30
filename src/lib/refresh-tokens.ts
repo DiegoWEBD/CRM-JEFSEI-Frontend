@@ -3,7 +3,7 @@
  * Usado por proxy.ts (page loads) y /api/auth/refresh (SPA interceptor).
  */
 
-import { TokenPayload } from '@/dtos/token-payload'
+import { TokenJwt } from '@/dtos/token-payload'
 
 export type RefreshTokensResult = {
 	access_token: string
@@ -39,8 +39,9 @@ export async function refrescarTokensEnBackend(
 /**
  * Decodifica el payload de un access token JWT sin verificar la firma.
  * Útil en el cliente/proxy para extraer claims después de un refresh.
+ * Devuelve TokenJwt: los permisos no viajan en el token.
  */
-export function decodificarAccessToken(token: string): TokenPayload | null {
+export function decodificarAccessToken(token: string): TokenJwt | null {
 	try {
 		return JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString())
 	} catch {

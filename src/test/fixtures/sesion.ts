@@ -1,4 +1,4 @@
-import type { TokenPayload } from '@/dtos/token-payload'
+import type { TokenJwt, TokenPayload } from '@/dtos/token-payload'
 
 /**
  * Fixtures de sesión. Todos los valores son sintéticos: ningún RUT, nombre ni
@@ -39,7 +39,7 @@ export function payloadSesion(overrides: SesionOverrides = {}): TokenPayload {
 }
 
 /** Codifica un payload como JWT sin firma válida (el código de producción no la verifica). */
-export function codificarJwt(payload: TokenPayload): string {
+export function codificarJwt(payload: TokenJwt): string {
 	const encabezado = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64')
 	const cuerpo = Buffer.from(JSON.stringify(payload)).toString('base64')
 	return `${encabezado}.${cuerpo}.firma-sintetica`
