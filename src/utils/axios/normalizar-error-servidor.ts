@@ -6,6 +6,10 @@ export const normalizarErrorServidor = (
 	mensaje: string,
 ): NextResponse => {
 	if (axios.isAxiosError(error)) {
+		// `codigo` (p. ej. CAMBIO_PASSWORD_REQUERIDO) se reenvía tal cual para
+		// que el cliente pueda distinguir este tipo de respuestas 403.
+		const codigo = error.response?.data?.codigo
+
 		return NextResponse.json(
 			{
 				error:
@@ -13,6 +17,7 @@ export const normalizarErrorServidor = (
 					error.response?.data?.error ||
 					error.response?.data?.detail ||
 					error.message,
+				...(codigo ? { codigo } : {}),
 			},
 			{
 				status: error.response?.status ?? 500,

@@ -33,6 +33,7 @@ export function payloadSesion(overrides: SesionOverrides = {}): TokenPayload {
 		codigo_roles: ['EJECUTIVO_COMERCIAL'],
 		nombre_roles: ['Ejecutivo Comercial'],
 		codigo_permisos: ['REGISTRAR_PROSPECTO', 'ADMINISTRAR_PROCESOS_COMERCIALES_PROPIOS'],
+		requiere_cambio_password: false,
 		...resto,
 	}
 	return base

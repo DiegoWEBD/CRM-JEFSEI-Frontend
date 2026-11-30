@@ -8,6 +8,7 @@ export type SesionBackend = {
 	nombre: string
 	roles: { codigo: string; nombre: string }[]
 	permisos: string[]
+	requiere_cambio_password: boolean
 }
 
 /**

@@ -13,6 +13,8 @@ export type TokenPayload = {
 	codigo_roles: string[]
 	nombre_roles: string[]
 	codigo_permisos: string[]
+	/** Cambio de contraseña pendiente (flag forzada o contraseña vencida). */
+	requiere_cambio_password: boolean
 }
 
 /**
@@ -20,6 +22,7 @@ export type TokenPayload = {
  * es O(100+) y su peso en las cookies de rotación disparaba los 502 de
  * nginx. Puede venir en tokens emitidos antes del cambio (formato viejo).
  */
-export type TokenJwt = Omit<TokenPayload, 'codigo_permisos'> & {
+export type TokenJwt = Omit<TokenPayload, 'codigo_permisos' | 'requiere_cambio_password'> & {
 	codigo_permisos?: string[]
+	requiere_cambio_password?: boolean
 }

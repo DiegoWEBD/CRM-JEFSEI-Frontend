@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { destinoSeguro, esRutaPublica, urlLoginConDestino } from '@/lib/rutas'
+import {
+	debeRedirigirCambioPassword,
+	destinoSeguro,
+	esRutaPublica,
+	RUTA_CAMBIO_PASSWORD,
+	urlCambioPasswordConDestino,
+	urlLoginConDestino,
+} from '@/lib/rutas'
 
 describe('destinoSeguro — validación de ?next=', () => {
 	it('acepta rutas internas, con query incluida', () => {
@@ -47,5 +54,40 @@ describe('esRutaPublica', () => {
 		expect(esRutaPublica('/login')).toBe(true)
 		expect(esRutaPublica('/')).toBe(false)
 		expect(esRutaPublica('/prospectos')).toBe(false)
+	})
+})
+
+describe('debeRedirigirCambioPassword', () => {
+	it('redirige desde cualquier ruta que no sea la pantalla de cambio', () => {
+		expect(debeRedirigirCambioPassword('/')).toBe(true)
+		expect(debeRedirigirCambioPassword('/personal')).toBe(true)
+		expect(debeRedirigirCambioPassword('/login')).toBe(true)
+	})
+
+	it('no redirige desde la propia pantalla de cambio ni con ruta desconocida', () => {
+		expect(debeRedirigirCambioPassword(RUTA_CAMBIO_PASSWORD)).toBe(false)
+		expect(debeRedirigirCambioPassword(null)).toBe(false)
+		expect(debeRedirigirCambioPassword(undefined)).toBe(false)
+	})
+})
+
+describe('urlCambioPasswordConDestino', () => {
+	it('conserva la ruta actual en ?next= para volver tras el cambio', () => {
+		expect(urlCambioPasswordConDestino('/personal')).toBe(
+			'/cambiar-password?next=%2Fpersonal',
+		)
+		expect(urlCambioPasswordConDestino('/prospectos', '?id=5')).toBe(
+			`/cambiar-password?next=${encodeURIComponent('/prospectos?id=5')}`,
+		)
+	})
+
+	it('sin destino útil va a /cambiar-password sin next', () => {
+		expect(urlCambioPasswordConDestino('/')).toBe(RUTA_CAMBIO_PASSWORD)
+		expect(urlCambioPasswordConDestino(null)).toBe(RUTA_CAMBIO_PASSWORD)
+		expect(urlCambioPasswordConDestino(RUTA_CAMBIO_PASSWORD)).toBe(
+			RUTA_CAMBIO_PASSWORD,
+		)
+		// Un destino externo se descarta (mismo criterio anti open-redirect).
+		expect(urlCambioPasswordConDestino('//evil.test')).toBe(RUTA_CAMBIO_PASSWORD)
 	})
 })

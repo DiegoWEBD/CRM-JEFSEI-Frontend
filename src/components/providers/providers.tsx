@@ -12,9 +12,11 @@ import { Toaster } from '@/components/sonner'
 import { AuthProvider } from '@/contexts/auth-context'
 import type { TokenPayload } from '@/dtos/token-payload'
 import CanalNotificaciones from '@/components/providers/canal-notificaciones'
+import GuardiaCambioPassword from '@/components/providers/guardia-cambio-password'
 import RedirigirSesionExpirada from '@/components/providers/redirigir-sesion-expirada'
 import axios from 'axios'
 import { toast } from 'sonner'
+import { esErrorCambioPasswordRequerido } from '@/lib/errores'
 
 function extraerMensaje(data: unknown): string {
 	if (typeof data === 'string') return data
@@ -34,6 +36,10 @@ function extraerMensaje(data: unknown): string {
 }
 
 function notificarError(error: Error) {
+	// Cambio de contraseña pendiente: la guardia redirige a la pantalla
+	// dedicada; no tiene sentido mostrar un toast de error.
+	if (esErrorCambioPasswordRequerido(error)) return
+
 	if (axios.isAxiosError(error)) {
 		if (error.response?.status === 401) return
 		const detail = error.response?.data?.detail
@@ -81,6 +87,7 @@ export default function Providers({
 				>
 					{children}
 					<CanalNotificaciones />
+					<GuardiaCambioPassword />
 					<RedirigirSesionExpirada />
 				</AuthProvider>
 			</ThemeProvider>

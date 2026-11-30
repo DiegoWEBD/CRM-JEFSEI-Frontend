@@ -2,7 +2,9 @@ import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import { describe, expect, it } from 'vitest'
 
 import {
+	CODIGO_CAMBIO_PASSWORD_REQUERIDO,
 	DIGEST_SIN_PERMISOS,
+	esErrorCambioPasswordRequerido,
 	esErrorSinPermisos,
 	marcarErrorSinPermisos,
 } from '../errores'
@@ -61,5 +63,35 @@ describe('esErrorSinPermisos', () => {
 		expect(esErrorSinPermisos('SIN_PERMISOS')).toBe(false)
 		expect(esErrorSinPermisos(null)).toBe(false)
 		expect(esErrorSinPermisos(undefined)).toBe(false)
+	})
+})
+
+describe('esErrorCambioPasswordRequerido', () => {
+	it('reconoce el 403 del backend con el codigo de cambio pendiente', () => {
+		const error = errorDeBackend(403, {
+			detail: 'Debes cambiar tu contraseña',
+			codigo: CODIGO_CAMBIO_PASSWORD_REQUERIDO,
+		})
+
+		expect(esErrorCambioPasswordRequerido(error)).toBe(true)
+	})
+
+	it('reconoce el error ya normalizado por el BFF', () => {
+		expect(
+			esErrorCambioPasswordRequerido({
+				error: 'Debes cambiar tu contraseña',
+				codigo: CODIGO_CAMBIO_PASSWORD_REQUERIDO,
+			}),
+		).toBe(true)
+	})
+
+	it('no confunde un 403 de permisos ni otros errores', () => {
+		expect(esErrorCambioPasswordRequerido(errorDeBackend(403))).toBe(false)
+		expect(
+			esErrorCambioPasswordRequerido(errorDeBackend(403, { detail: 'sin permiso' })),
+		).toBe(false)
+		expect(esErrorCambioPasswordRequerido(new Error('boom'))).toBe(false)
+		expect(esErrorCambioPasswordRequerido(null)).toBe(false)
+		expect(esErrorCambioPasswordRequerido(undefined)).toBe(false)
 	})
 })

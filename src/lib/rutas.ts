@@ -9,8 +9,40 @@
 /** Rutas accesibles sin sesión activa. */
 const RUTAS_PUBLICAS = ['/login']
 
+/** Pantalla dedicada al cambio de contraseña obligatorio. */
+export const RUTA_CAMBIO_PASSWORD = '/cambiar-password'
+
 export function esRutaPublica(pathname: string): boolean {
 	return RUTAS_PUBLICAS.includes(pathname)
+}
+
+/**
+ * Con cambio de contraseña pendiente, ¿hay que redirigir a la pantalla
+ * dedicada? Se redirige siempre que no se esté ya en ella. Con `pathname`
+ * desconocido (null) no se redirige: la guardia del cliente cubre ese caso.
+ */
+export function debeRedirigirCambioPassword(
+	pathname: string | null | undefined,
+): boolean {
+	if (!pathname) return false
+	return pathname !== RUTA_CAMBIO_PASSWORD
+}
+
+/**
+ * URL de la pantalla de cambio de contraseña, conservando en `?next=` la ruta
+ * actual para volver a ella tras el cambio (mismo criterio anti open-redirect
+ * que el login).
+ */
+export function urlCambioPasswordConDestino(
+	pathname: string | null | undefined,
+	search = '',
+): string {
+	if (!pathname || pathname === RUTA_CAMBIO_PASSWORD) return RUTA_CAMBIO_PASSWORD
+
+	const destino = `${pathname}${search}`
+	if (destino === '/' || !destinoSeguro(destino)) return RUTA_CAMBIO_PASSWORD
+
+	return `${RUTA_CAMBIO_PASSWORD}?next=${encodeURIComponent(destino)}`
 }
 
 /**

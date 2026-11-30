@@ -66,10 +66,16 @@ export async function obtenerSesionCompleta(): Promise<TokenPayload | null> {
 			codigo_roles: remoto.datos.roles.map(rol => rol.codigo),
 			nombre_roles: remoto.datos.roles.map(rol => rol.nombre),
 			codigo_permisos: remoto.datos.permisos,
+			requiere_cambio_password:
+				remoto.datos.requiere_cambio_password ?? false,
 		}
 	}
 
-	return { ...payload, codigo_permisos: payload.codigo_permisos ?? [] }
+	return {
+		...payload,
+		codigo_permisos: payload.codigo_permisos ?? [],
+		requiere_cambio_password: payload.requiere_cambio_password ?? false,
+	}
 }
 
 export async function hasRole(role: string) {

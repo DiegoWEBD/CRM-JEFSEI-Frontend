@@ -83,4 +83,26 @@ describe('normalizarErrorServidor — cómo se traducen los errores del backend'
 			expect(Object.keys(body)).toEqual(['error'])
 		}
 	})
+
+	it('reenvía el codigo del backend cuando existe (p. ej. CAMBIO_PASSWORD_REQUERIDO)', async () => {
+		const res = normalizarErrorServidor(
+			errorDeBackend(403, {
+				detail: 'Debes cambiar tu contraseña',
+				codigo: 'CAMBIO_PASSWORD_REQUERIDO',
+			}),
+			'x',
+		)
+
+		expect(res.status).toBe(403)
+		const body = await cuerpo(res)
+		expect(body.error).toBe('Debes cambiar tu contraseña')
+		expect(body.codigo).toBe('CAMBIO_PASSWORD_REQUERIDO')
+	})
+
+	it('no agrega codigo cuando el backend no lo envia', async () => {
+		const res = normalizarErrorServidor(errorDeBackend(400, { detail: 'dato inválido' }), 'x')
+
+		const body = await cuerpo(res)
+		expect(Object.keys(body)).toEqual(['error'])
+	})
 })

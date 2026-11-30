@@ -38,6 +38,7 @@ import { useSucursales } from '@/hooks/sucursales/use-sucursales'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useActualizarUsuario } from '@/hooks/usuarios/use-actualizar-usuario'
 import { useEliminarUsuario } from '@/hooks/usuarios/use-eliminar-usuario'
+import { useForzarCambioPassword } from '@/hooks/usuarios/use-forzar-cambio-password'
 import { useRegistrarUsuario } from '@/hooks/usuarios/use-registrar-usuario'
 import { useUsuarios } from '@/hooks/usuarios/use-usuarios'
 import { esquemaPassword } from '@/lib/validacion-password'
@@ -53,6 +54,7 @@ import {
 	ExternalLink,
 	Eye,
 	EyeOff,
+	KeyRound,
 	Mail,
 	Phone,
 	Search,
@@ -61,15 +63,18 @@ import {
 import { useState } from 'react'
 import * as Yup from 'yup'
 import InicialesUsuario from './iniciales-usuario'
+import PoliticaPasswordCard from './politica-password-card'
 
 function CardUsuario({
 	usuario,
 	onVerDetalle,
 	onEliminar,
+	onForzarCambio,
 }: {
 	usuario: Usuario
 	onVerDetalle: (usuario: Usuario) => void
 	onEliminar?: (usuario: Usuario) => void
+	onForzarCambio?: (usuario: Usuario, obligatorio: boolean) => void
 }) {
 	return (
 		<Card className='overflow-hidden transition-shadow hover:shadow-md'>
@@ -121,6 +126,12 @@ function CardUsuario({
 						>
 							{usuario.habilitado ? 'Habilitado' : 'Deshabilitado'}
 						</Badge>
+
+						{usuario.requiere_cambio_password && (
+							<Badge variant='pastel-amber' className='text-xs font-medium'>
+								Cambio de contraseña pendiente
+							</Badge>
+						)}
 					</div>
 
 					<Button
@@ -143,6 +154,24 @@ function CardUsuario({
 						</Button>
 					)}
 				</div>
+
+				{onForzarCambio && (
+					<div className='mt-2 flex justify-end'>
+						<Button
+							variant='outline'
+							size='sm'
+							className='h-8 shrink-0 gap-1 px-2.5 text-xs shadow-none'
+							onClick={() =>
+								onForzarCambio(usuario, !usuario.cambio_password_obligatorio)
+							}
+						>
+							<KeyRound className='size-3' />
+							{usuario.cambio_password_obligatorio
+								? 'Quitar obligación de cambio'
+								: 'Forzar cambio de contraseña'}
+						</Button>
+					</div>
+				)}
 			</CardContent>
 		</Card>
 	)
@@ -163,11 +192,17 @@ export default function PersonalClient() {
 
 	const { data: roles } = useObtenerRoles()
 	const rolesList = roles ?? []
-	const { tieneRol } = useUserSession()
+	const { tieneRol, tienePermiso } = useUserSession()
 	const eliminarMutation = useEliminarUsuario()
+	const forzarCambioMutation = useForzarCambioPassword()
+	const puedeForzarCambio = tienePermiso('ADMINISTRAR_POLITICA_PASSWORD')
 
 	const [usuarioDetalle, setUsuarioDetalle] = useState<Usuario | null>(null)
 	const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null)
+	const [cambioPasswordAConfirmar, setCambioPasswordAConfirmar] = useState<{
+		usuario: Usuario
+		obligatorio: boolean
+	} | null>(null)
 	const [registrarAbierto, setRegistrarAbierto] = useState(false)
 
 	const onBusquedaChange = (valor: string) => {
@@ -175,7 +210,16 @@ export default function PersonalClient() {
 		setPagina(1)
 	}
 
+	const solicitarCambioPassword = (usuario: Usuario, obligatorio: boolean) => {
+		setCambioPasswordAConfirmar({ usuario, obligatorio })
+	}
+
 	return (
+		<div className='space-y-4'>
+			<PermissionGuard allowedPermissions={['ADMINISTRAR_POLITICA_PASSWORD']}>
+				<PoliticaPasswordCard />
+			</PermissionGuard>
+
 		<section className='overflow-hidden rounded-lg border border-border bg-card shadow-none'>
 			<div className='border-b border-border/80 p-3 sm:p-4'>
 				<div className='flex flex-wrap items-center gap-2'>
@@ -220,6 +264,11 @@ export default function PersonalClient() {
 										onEliminar={
 											tieneRol('GERENTE_GENERAL')
 												? setUsuarioAEliminar
+												: undefined
+										}
+										onForzarCambio={
+											puedeForzarCambio
+												? solicitarCambioPassword
 												: undefined
 										}
 									/>
@@ -315,12 +364,22 @@ export default function PersonalClient() {
 											</div>
 										</TableCell>
 										<TableCell className='px-3 py-2.5'>
-											<Badge
-												variant={usuario.habilitado ? 'success' : 'destructive'}
-												className='text-[11px] font-semibold'
-											>
-												{usuario.habilitado ? 'Habilitado' : 'Deshabilitado'}
-											</Badge>
+											<div className='flex flex-wrap items-center gap-1'>
+												<Badge
+													variant={usuario.habilitado ? 'success' : 'destructive'}
+													className='text-[11px] font-semibold'
+												>
+													{usuario.habilitado ? 'Habilitado' : 'Deshabilitado'}
+												</Badge>
+												{usuario.requiere_cambio_password && (
+													<Badge
+														variant='pastel-amber'
+														className='text-[11px] font-semibold'
+													>
+														Cambio de contraseña pendiente
+													</Badge>
+												)}
+											</div>
 										</TableCell>
 										<TableCell className='px-3 py-2.5 text-right'>
 											<div className='flex items-center justify-end gap-1'>
@@ -332,6 +391,24 @@ export default function PersonalClient() {
 												>
 													Ver detalle
 												</Button>
+												{puedeForzarCambio && (
+													<Button
+														size='sm'
+														variant='outline'
+														className='h-8 shrink-0 gap-1 px-2.5 text-xs shadow-none'
+														onClick={() =>
+															solicitarCambioPassword(
+																usuario,
+																!usuario.cambio_password_obligatorio,
+															)
+														}
+													>
+														<KeyRound className='size-3' />
+														{usuario.cambio_password_obligatorio
+															? 'Quitar obligación'
+															: 'Forzar cambio'}
+													</Button>
+												)}
 												{tieneRol('GERENTE_GENERAL') && (
 													<Button
 														size='sm'
@@ -400,6 +477,37 @@ export default function PersonalClient() {
 				isPending={eliminarMutation.isPending}
 			/>
 		</section>
+
+		<ConfirmDialog
+			open={cambioPasswordAConfirmar !== null}
+			onOpenChange={() => setCambioPasswordAConfirmar(null)}
+			title={
+				cambioPasswordAConfirmar?.obligatorio
+					? '¿Forzar cambio de contraseña?'
+					: '¿Quitar la obligación de cambio de contraseña?'
+			}
+			description={
+				cambioPasswordAConfirmar?.obligatorio
+					? `${cambioPasswordAConfirmar.usuario.nombre} deberá cambiar su contraseña antes de volver a usar el sistema.`
+					: `${cambioPasswordAConfirmar?.usuario.nombre ?? ''} ya no estará obligado a cambiar su contraseña.`
+			}
+			confirmText={
+				cambioPasswordAConfirmar?.obligatorio
+					? 'Forzar cambio'
+					: 'Quitar obligación'
+			}
+			onConfirm={() => {
+				if (cambioPasswordAConfirmar) {
+					forzarCambioMutation.mutate({
+						rut: cambioPasswordAConfirmar.usuario.rut,
+						request: { obligatorio: cambioPasswordAConfirmar.obligatorio },
+					})
+					setCambioPasswordAConfirmar(null)
+				}
+			}}
+			isPending={forzarCambioMutation.isPending}
+		/>
+		</div>
 	)
 }
 
