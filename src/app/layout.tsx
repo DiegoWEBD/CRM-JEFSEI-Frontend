@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import AppLayout from '@/components/layouts/app-layout'
 import Providers from '@/components/providers/providers'
-import { getSession } from '@/lib/auth'
+import { obtenerSesionCompleta } from '@/lib/auth'
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -36,7 +36,7 @@ export default async function RootLayout({
 }: Readonly<{
 	children: React.ReactNode
 }>) {
-	const session = await getSession()
+	const session = await obtenerSesionCompleta()
 
 	return (
 		<html

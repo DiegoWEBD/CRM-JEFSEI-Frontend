@@ -39,10 +39,11 @@ export function AuthProvider({ children, initialPayload }: AuthProviderProps) {
 		function onSessionExpired() {
 			setUsuario(null)
 		}
-		function onSessionRefreshed(event: Event) {
-			// El interceptor despacha el payload decodificado como CustomEvent detail
-			const payload = (event as CustomEvent<TokenPayload>).detail
-			if (payload) setUsuario(payload)
+		function onSessionRefreshed() {
+			// Los permisos ya no viajan en el JWT (el detail del evento solo
+			// trae identidad), así que se reconsulta la sesión completa:
+			// /get-session mezcla los permisos frescos desde /auth/me.
+			obtenerSesion().then(payload => setUsuario(payload))
 		}
 		window.addEventListener('session-expired', onSessionExpired)
 		window.addEventListener('session-refreshed', onSessionRefreshed)
