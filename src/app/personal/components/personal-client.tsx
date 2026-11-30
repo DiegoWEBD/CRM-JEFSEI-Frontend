@@ -220,293 +220,295 @@ export default function PersonalClient() {
 				<PoliticaPasswordCard />
 			</PermissionGuard>
 
-		<section className='overflow-hidden rounded-lg border border-border bg-card shadow-none'>
-			<div className='border-b border-border/80 p-3 sm:p-4'>
-				<div className='flex flex-wrap items-center gap-2'>
-					<div className='relative min-w-48 flex-1'>
-						<Search className='absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground' />
-						<Input
-							placeholder='Buscar por nombre, rut, correo, teléfono, sucursal o rol...'
-							className='h-9 pl-8 text-xs shadow-none'
-							value={inputValue}
-							onChange={e => onBusquedaChange(e.target.value)}
-						/>
+			<section className='overflow-hidden rounded-lg border border-border bg-card shadow-none'>
+				<div className='border-b border-border/80 p-3 sm:p-4'>
+					<div className='flex flex-wrap items-center gap-2'>
+						<div className='relative min-w-48 flex-1'>
+							<Search className='absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground' />
+							<Input
+								placeholder='Buscar por nombre, rut, correo, teléfono, sucursal o rol...'
+								className='h-9 pl-8 text-xs shadow-none'
+								value={inputValue}
+								onChange={e => onBusquedaChange(e.target.value)}
+							/>
+						</div>
+						<span className='text-sm text-muted-foreground'>
+							Mostrando {response?.data?.length ?? 0} de {response?.total ?? 0}
+						</span>
+						<PermissionGuard allowedPermissions={['ADMINISTRAR_USUARIOS']}>
+							<Button
+								size='sm'
+								className='h-9 text-xs'
+								onClick={() => setRegistrarAbierto(true)}
+							>
+								<UserPlus className='mr-1.5 size-3.5' />
+								Registrar usuario
+							</Button>
+						</PermissionGuard>
 					</div>
-					<span className='text-sm text-muted-foreground'>
-						Mostrando {response?.data?.length ?? 0} de {response?.total ?? 0}
-					</span>
-					<PermissionGuard allowedPermissions={['ADMINISTRAR_USUARIOS']}>
-						<Button
-							size='sm'
-							className='h-9 text-xs'
-							onClick={() => setRegistrarAbierto(true)}
-						>
-							<UserPlus className='mr-1.5 size-3.5' />
-							Registrar usuario
-						</Button>
-					</PermissionGuard>
-				</div>
-			</div>
-
-			<div className='p-3 sm:p-4'>
-				{/* Cards: mobile */}
-				<div className='grid gap-3 sm:hidden'>
-					{isFetching
-						? Array.from({ length: 4 }).map((_, i) => (
-								<Skeleton key={i} className='h-[120px] rounded-lg' />
-							))
-						: response?.data && response.data.length > 0
-							? response.data.map(usuario => (
-									<CardUsuario
-										key={usuario.rut}
-										usuario={usuario}
-										onVerDetalle={setUsuarioDetalle}
-										onEliminar={
-											tieneRol('GERENTE_GENERAL')
-												? setUsuarioAEliminar
-												: undefined
-										}
-										onForzarCambio={
-											puedeForzarCambio
-												? solicitarCambioPassword
-												: undefined
-										}
-									/>
-								))
-							: null}
 				</div>
 
-				{!isFetching && !response?.data?.length && (
-					<div className='flex items-center justify-center py-12 sm:hidden'>
-						<p className='text-sm text-muted-foreground'>
-							{inputValue.trim()
-								? 'No se encontraron usuarios que coincidan con la búsqueda.'
-								: 'No hay usuarios registrados.'}
-						</p>
-					</div>
-				)}
-
-				{/* Tabla: desktop */}
-				<div className='hidden overflow-x-auto sm:block'>
-					<Table className='w-full text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap'>
-						<TableHeader>
-							<TableRow className='border-0 hover:bg-transparent'>
-								<TableHead className='h-9 min-w-[180px] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-									Nombre
-								</TableHead>
-								<TableHead className='h-9 min-w-[120px] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-									Cargo
-								</TableHead>
-								<TableHead className='h-9 min-w-[100px] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-									Sucursal
-								</TableHead>
-								<TableHead className='h-9 min-w-[160px] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-									Contacto
-								</TableHead>
-								<TableHead className='h-9 w-[96px] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-									Estado
-								</TableHead>
-								<TableHead className='h-9 min-w-[140px] px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-									Acción
-								</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{isFetching ? (
-								Array.from({ length: 6 }).map((_, i) => (
-									<TableRow key={i}>
-										{Array.from({ length: 6 }).map((_, j) => (
-											<TableCell key={j} className='px-3 py-2.5'>
-												<Skeleton className='h-4 w-full rounded-md' />
-											</TableCell>
-										))}
-									</TableRow>
+				<div className='p-3 sm:p-4'>
+					{/* Cards: mobile */}
+					<div className='grid gap-3 sm:hidden'>
+						{isFetching
+							? Array.from({ length: 4 }).map((_, i) => (
+									<Skeleton key={i} className='h-30rounded-lg' />
 								))
-							) : response?.data && response.data.length > 0 ? (
-								response.data.map(usuario => (
-									<TableRow
-										key={usuario.rut}
-										className='border-b border-border/60 transition-colors hover:bg-accent/40'
-									>
-										<TableCell className='px-3 py-2.5'>
-											<div className='flex items-center gap-2'>
-												<InicialesUsuario nombre={usuario.nombre} />
-												<div className='min-w-0'>
-													<div className='font-medium'>{usuario.nombre}</div>
-													<div className='text-xs text-muted-foreground'>
-														{usuario.rut}
+							: response?.data && response.data.length > 0
+								? response.data.map(usuario => (
+										<CardUsuario
+											key={usuario.rut}
+											usuario={usuario}
+											onVerDetalle={setUsuarioDetalle}
+											onEliminar={
+												tieneRol('GERENTE_GENERAL')
+													? setUsuarioAEliminar
+													: undefined
+											}
+											onForzarCambio={
+												puedeForzarCambio ? solicitarCambioPassword : undefined
+											}
+										/>
+									))
+								: null}
+					</div>
+
+					{!isFetching && !response?.data?.length && (
+						<div className='flex items-center justify-center py-12 sm:hidden'>
+							<p className='text-sm text-muted-foreground'>
+								{inputValue.trim()
+									? 'No se encontraron usuarios que coincidan con la búsqueda.'
+									: 'No hay usuarios registrados.'}
+							</p>
+						</div>
+					)}
+
+					{/* Tabla: desktop */}
+					<div className='hidden overflow-x-auto sm:block'>
+						<Table className='w-full text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap'>
+							<TableHeader>
+								<TableRow className='border-0 hover:bg-transparent'>
+									<TableHead className='h-9 min-w-45 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+										Nombre
+									</TableHead>
+									<TableHead className='h-9 min-w-30 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+										Cargo
+									</TableHead>
+									<TableHead className='h-9 min-w-25 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+										Sucursal
+									</TableHead>
+									<TableHead className='h-9 min-w-40 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+										Contacto
+									</TableHead>
+									<TableHead className='h-9 w-24 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+										Estado
+									</TableHead>
+									<TableHead className='h-9 min-w-35 px-3 py-2 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
+										Acción
+									</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{isFetching ? (
+									Array.from({ length: 6 }).map((_, i) => (
+										<TableRow key={i}>
+											{Array.from({ length: 6 }).map((_, j) => (
+												<TableCell key={j} className='px-3 py-2.5'>
+													<Skeleton className='h-4 w-full rounded-md' />
+												</TableCell>
+											))}
+										</TableRow>
+									))
+								) : response?.data && response.data.length > 0 ? (
+									response.data.map(usuario => (
+										<TableRow
+											key={usuario.rut}
+											className='border-b border-border/60 transition-colors hover:bg-accent/40'
+										>
+											<TableCell className='px-3 py-2.5'>
+												<div className='flex items-center gap-2'>
+													<InicialesUsuario nombre={usuario.nombre} />
+													<div className='min-w-0'>
+														<div className='font-medium'>{usuario.nombre}</div>
+														<div className='text-xs text-muted-foreground'>
+															{usuario.rut}
+														</div>
 													</div>
 												</div>
-											</div>
-										</TableCell>
-										<TableCell className='px-3 py-2.5'>
-											<div className='flex flex-wrap gap-1'>
-												{usuario.roles.map(rol => (
+											</TableCell>
+											<TableCell className='px-3 py-2.5'>
+												<div className='flex flex-wrap gap-1'>
+													{usuario.roles.map(rol => (
+														<Badge
+															key={rol.codigo}
+															variant='pastel-sky'
+															className='text-[11px] font-semibold'
+														>
+															{rol.nombre}
+														</Badge>
+													))}
+												</div>
+											</TableCell>
+											<TableCell className='px-3 py-2.5 text-muted-foreground'>
+												{usuario.sucursal || '—'}
+											</TableCell>
+											<TableCell className='px-3 py-2.5'>
+												<div className='max-w-50 truncate text-sm text-muted-foreground'>
+													{usuario.correo || '—'}
+												</div>
+												<div className='text-xs text-muted-foreground'>
+													{usuario.telefono || '—'}
+												</div>
+											</TableCell>
+											<TableCell className='px-3 py-2.5'>
+												<div className='flex flex-wrap items-center gap-1'>
 													<Badge
-														key={rol.codigo}
-														variant='pastel-sky'
+														variant={
+															usuario.habilitado ? 'success' : 'destructive'
+														}
 														className='text-[11px] font-semibold'
 													>
-														{rol.nombre}
+														{usuario.habilitado
+															? 'Habilitado'
+															: 'Deshabilitado'}
 													</Badge>
-												))}
-											</div>
-										</TableCell>
-										<TableCell className='px-3 py-2.5 text-muted-foreground'>
-											{usuario.sucursal || '—'}
-										</TableCell>
-										<TableCell className='px-3 py-2.5'>
-											<div className='max-w-[200px] truncate text-sm text-muted-foreground'>
-												{usuario.correo || '—'}
-											</div>
-											<div className='text-xs text-muted-foreground'>
-												{usuario.telefono || '—'}
-											</div>
-										</TableCell>
-										<TableCell className='px-3 py-2.5'>
-											<div className='flex flex-wrap items-center gap-1'>
-												<Badge
-													variant={usuario.habilitado ? 'success' : 'destructive'}
-													className='text-[11px] font-semibold'
-												>
-													{usuario.habilitado ? 'Habilitado' : 'Deshabilitado'}
-												</Badge>
-												{usuario.requiere_cambio_password && (
-													<Badge
-														variant='pastel-amber'
-														className='text-[11px] font-semibold'
-													>
-														Cambio de contraseña pendiente
-													</Badge>
-												)}
-											</div>
-										</TableCell>
-										<TableCell className='px-3 py-2.5 text-right'>
-											<div className='flex items-center justify-end gap-1'>
-												<Button
-													size='sm'
-													variant='outline'
-													className='h-8 shrink-0 px-2.5 text-xs shadow-none'
-													onClick={() => setUsuarioDetalle(usuario)}
-												>
-													Ver detalle
-												</Button>
-												{puedeForzarCambio && (
+													{usuario.requiere_cambio_password && (
+														<Badge
+															variant='pastel-amber'
+															className='text-[11px] font-semibold'
+														>
+															Cambio de contraseña pendiente
+														</Badge>
+													)}
+												</div>
+											</TableCell>
+											<TableCell className='px-3 py-2.5 text-right'>
+												<div className='flex items-center justify-end gap-1'>
 													<Button
 														size='sm'
 														variant='outline'
-														className='h-8 shrink-0 gap-1 px-2.5 text-xs shadow-none'
-														onClick={() =>
-															solicitarCambioPassword(
-																usuario,
-																!usuario.cambio_password_obligatorio,
-															)
-														}
-													>
-														<KeyRound className='size-3' />
-														{usuario.cambio_password_obligatorio
-															? 'Quitar obligación'
-															: 'Forzar cambio'}
-													</Button>
-												)}
-												{tieneRol('GERENTE_GENERAL') && (
-													<Button
-														size='sm'
-														variant='destructive'
 														className='h-8 shrink-0 px-2.5 text-xs shadow-none'
-														onClick={() => setUsuarioAEliminar(usuario)}
+														onClick={() => setUsuarioDetalle(usuario)}
 													>
-														Eliminar
+														Ver detalle
 													</Button>
-												)}
-											</div>
+													{puedeForzarCambio && (
+														<Button
+															size='sm'
+															variant='outline'
+															className='h-8 shrink-0 gap-1 px-2.5 text-xs shadow-none'
+															onClick={() =>
+																solicitarCambioPassword(
+																	usuario,
+																	!usuario.cambio_password_obligatorio,
+																)
+															}
+														>
+															<KeyRound className='size-3' />
+															{usuario.cambio_password_obligatorio
+																? 'Quitar obligación'
+																: 'Forzar cambio'}
+														</Button>
+													)}
+													{tieneRol('GERENTE_GENERAL') && (
+														<Button
+															size='sm'
+															variant='destructive'
+															className='h-8 shrink-0 px-2.5 text-xs shadow-none'
+															onClick={() => setUsuarioAEliminar(usuario)}
+														>
+															Eliminar
+														</Button>
+													)}
+												</div>
+											</TableCell>
+										</TableRow>
+									))
+								) : (
+									<TableRow>
+										<TableCell
+											colSpan={6}
+											className='h-24 text-center text-sm text-muted-foreground'
+										>
+											{inputValue.trim()
+												? 'No se encontraron usuarios que coincidan con la búsqueda.'
+												: 'No hay usuarios registrados.'}
 										</TableCell>
 									</TableRow>
-								))
-							) : (
-								<TableRow>
-									<TableCell
-										colSpan={6}
-										className='h-24 text-center text-sm text-muted-foreground'
-									>
-										{inputValue.trim()
-											? 'No se encontraron usuarios que coincidan con la búsqueda.'
-											: 'No hay usuarios registrados.'}
-									</TableCell>
-								</TableRow>
-							)}
-						</TableBody>
-					</Table>
+								)}
+							</TableBody>
+						</Table>
+					</div>
+
+					{response?.data && response.data.length > 0 && !isFetching && (
+						<Paginacion
+							pagina={response.pagina}
+							totalPaginas={response.total_paginas}
+							onPaginaChange={setPagina}
+						/>
+					)}
 				</div>
 
-				{response?.data && response.data.length > 0 && !isFetching && (
-					<Paginacion
-						pagina={response.pagina}
-						totalPaginas={response.total_paginas}
-						onPaginaChange={setPagina}
-					/>
-				)}
-			</div>
+				<DialogEditarUsuario
+					usuario={usuarioDetalle}
+					onOpenChange={open => {
+						if (!open) setUsuarioDetalle(null)
+					}}
+					rolesList={rolesList}
+				/>
 
-			<DialogEditarUsuario
-				usuario={usuarioDetalle}
-				onOpenChange={open => {
-					if (!open) setUsuarioDetalle(null)
-				}}
-				rolesList={rolesList}
-			/>
+				<DialogRegistrarUsuario
+					abierto={registrarAbierto}
+					onOpenChange={setRegistrarAbierto}
+					rolesList={rolesList}
+				/>
 
-			<DialogRegistrarUsuario
-				abierto={registrarAbierto}
-				onOpenChange={setRegistrarAbierto}
-				rolesList={rolesList}
-			/>
+				<ConfirmDialog
+					open={usuarioAEliminar !== null}
+					onOpenChange={() => setUsuarioAEliminar(null)}
+					title='¿Eliminar usuario?'
+					description={`${usuarioAEliminar?.nombre ?? ''} no podrá iniciar sesión.`}
+					confirmText='Eliminar'
+					onConfirm={() => {
+						if (usuarioAEliminar) {
+							eliminarMutation.mutate(usuarioAEliminar.rut)
+							setUsuarioAEliminar(null)
+						}
+					}}
+					isPending={eliminarMutation.isPending}
+				/>
+			</section>
 
 			<ConfirmDialog
-				open={usuarioAEliminar !== null}
-				onOpenChange={() => setUsuarioAEliminar(null)}
-				title='¿Eliminar usuario?'
-				description={`${usuarioAEliminar?.nombre ?? ''} no podrá iniciar sesión.`}
-				confirmText='Eliminar'
+				open={cambioPasswordAConfirmar !== null}
+				onOpenChange={() => setCambioPasswordAConfirmar(null)}
+				title={
+					cambioPasswordAConfirmar?.obligatorio
+						? '¿Forzar cambio de contraseña?'
+						: '¿Quitar la obligación de cambio de contraseña?'
+				}
+				description={
+					cambioPasswordAConfirmar?.obligatorio
+						? `${cambioPasswordAConfirmar.usuario.nombre} deberá cambiar su contraseña antes de volver a usar el sistema.`
+						: `${cambioPasswordAConfirmar?.usuario.nombre ?? ''} ya no estará obligado a cambiar su contraseña.`
+				}
+				confirmText={
+					cambioPasswordAConfirmar?.obligatorio
+						? 'Forzar cambio'
+						: 'Quitar obligación'
+				}
 				onConfirm={() => {
-					if (usuarioAEliminar) {
-						eliminarMutation.mutate(usuarioAEliminar.rut)
-						setUsuarioAEliminar(null)
+					if (cambioPasswordAConfirmar) {
+						forzarCambioMutation.mutate({
+							rut: cambioPasswordAConfirmar.usuario.rut,
+							request: { obligatorio: cambioPasswordAConfirmar.obligatorio },
+						})
+						setCambioPasswordAConfirmar(null)
 					}
 				}}
-				isPending={eliminarMutation.isPending}
+				isPending={forzarCambioMutation.isPending}
 			/>
-		</section>
-
-		<ConfirmDialog
-			open={cambioPasswordAConfirmar !== null}
-			onOpenChange={() => setCambioPasswordAConfirmar(null)}
-			title={
-				cambioPasswordAConfirmar?.obligatorio
-					? '¿Forzar cambio de contraseña?'
-					: '¿Quitar la obligación de cambio de contraseña?'
-			}
-			description={
-				cambioPasswordAConfirmar?.obligatorio
-					? `${cambioPasswordAConfirmar.usuario.nombre} deberá cambiar su contraseña antes de volver a usar el sistema.`
-					: `${cambioPasswordAConfirmar?.usuario.nombre ?? ''} ya no estará obligado a cambiar su contraseña.`
-			}
-			confirmText={
-				cambioPasswordAConfirmar?.obligatorio
-					? 'Forzar cambio'
-					: 'Quitar obligación'
-			}
-			onConfirm={() => {
-				if (cambioPasswordAConfirmar) {
-					forzarCambioMutation.mutate({
-						rut: cambioPasswordAConfirmar.usuario.rut,
-						request: { obligatorio: cambioPasswordAConfirmar.obligatorio },
-					})
-					setCambioPasswordAConfirmar(null)
-				}
-			}}
-			isPending={forzarCambioMutation.isPending}
-		/>
 		</div>
 	)
 }
