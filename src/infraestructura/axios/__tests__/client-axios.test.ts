@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import axios from 'axios'
 import { clientAxios } from '../client-axios'
-import { DIGEST_SIN_PERMISOS } from '@/lib/errores'
+import { DIGEST_CAMBIO_PASSWORD_REQUERIDO, DIGEST_SESION_EXPIRADA, DIGEST_SIN_PERMISOS, CODIGO_CAMBIO_PASSWORD_REQUERIDO } from '@/lib/errores'
 import { codificarJwt, payloadSesion } from '@/test/fixtures/sesion'
 import { simularRed, type RedSimulada, type Responder } from '@/test/helpers/red-simulada'
 import { simularFetch, type FetchSimulado } from '@/test/helpers/fetch-simulado'
@@ -250,5 +250,40 @@ describe('client-axios — respuestas que no son 401', () => {
 		expect(resultados.every(r => r.status === 'fulfilled')).toBe(true)
 		// Un refresh compartido, no uno por petición.
 		expect(fetchSimulado.llamadas).toHaveLength(1)
+	})
+})
+
+describe('client-axios — digests de sesión', () => {
+	it('cambio de contraseña pendiente: avisa a la guardia y estampa su digest', async () => {
+		red = simularRed(
+			() => ({
+				status: 403,
+				data: {
+					detail: 'Debes cambiar tu contraseña para poder continuar',
+					codigo: CODIGO_CAMBIO_PASSWORD_REQUERIDO,
+				},
+			}),
+			[axios, clientAxios],
+		)
+		const cambioPendiente = vi.fn()
+		window.addEventListener('password-change-required', cambioPendiente)
+
+		const rechazo = await clientAxios.get('/api/prospectos').catch(e => e)
+
+		expect(cambioPendiente).toHaveBeenCalledTimes(1)
+		expect(rechazo.digest).toBe(DIGEST_CAMBIO_PASSWORD_REQUERIDO)
+		expect(rechazo.response?.status).toBe(403)
+		window.removeEventListener('password-change-required', cambioPendiente)
+	})
+
+	it('un 401 definitivo se estampa con el digest de sesión expirada', async () => {
+		red = simularRed(() => ({ status: 401, data: {} }), [axios, clientAxios])
+		fetchSimulado.restaurar()
+		fetchSimulado = simularFetch(() => ({ status: 401, json: {} }))
+
+		const rechazo = await clientAxios.get('/api/prospectos').catch(e => e)
+
+		expect(rechazo.digest).toBe(DIGEST_SESION_EXPIRADA)
+		expect(rechazo.response?.status).toBe(401)
 	})
 })

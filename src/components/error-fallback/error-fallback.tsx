@@ -1,23 +1,65 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/button'
+import { Skeleton } from '@/components/skeleton'
 import { ShieldAlert } from 'lucide-react'
-import axios from 'axios'
-import { esErrorSinPermisos } from '@/lib/errores'
+import {
+	esErrorCambioPasswordRequerido,
+	esErrorSesionExpirada,
+	esErrorSinPermisos,
+} from '@/lib/errores'
+import { urlCambioPasswordConDestino } from '@/lib/rutas'
 
 type ErrorFallbackProps = {
 	error: Error & { digest?: string }
 	reset: () => void
 }
 
-export default function ErrorFallback({ error, reset }: ErrorFallbackProps) {
-	const sinPermisos =
-		error.name === 'UnauthorizedError' ||
-		esErrorSinPermisos(error) ||
-		(axios.isAxiosError(error) && error.response?.status === 401)
+/**
+ * Mientras corre el redirect: sin acciones, para que nadie reintente sobre un
+ * error que ya está siendo resuelto navegando a otra pantalla.
+ */
+function Redirigiendo() {
+	return (
+		<div className='flex h-full flex-col items-center justify-center gap-4'>
+			<Skeleton className='h-12 w-12 rounded-full' />
+			<Skeleton className='h-4 w-48' />
+			<p className='text-sm text-muted-foreground'>Redirigiendo…</p>
+		</div>
+	)
+}
 
-	if (sinPermisos) {
+/**
+ * Vista de error de la aplicación.
+ *
+ * Dos errores no son "algo falló" sino una señal de sesión y se resuelven
+ * redirigiendo en vez de mostrando un error:
+ * - cambio de contraseña pendiente → pantalla dedicada /cambiar-password;
+ * - sesión inválida (401) → /api/auth/logout (borra las cookies, que pueden
+ *   seguir vigentes) y de ahí a /login.
+ */
+export default function ErrorFallback({ error, reset }: ErrorFallbackProps) {
+	const cambioPassword = esErrorCambioPasswordRequerido(error)
+	const sesionInvalida = !cambioPassword && esErrorSesionExpirada(error)
+
+	useEffect(() => {
+		const { pathname, search } = window.location
+		if (cambioPassword) {
+			window.location.replace(urlCambioPasswordConDestino(pathname, search))
+			return
+		}
+		if (sesionInvalida) {
+			window.location.replace('/api/auth/logout?redirect=/login')
+		}
+	}, [cambioPassword, sesionInvalida])
+
+	if (cambioPassword || sesionInvalida) {
+		return <Redirigiendo />
+	}
+
+	if (esErrorSinPermisos(error)) {
 		return (
 			<div className='flex h-full flex-col items-center justify-center gap-4'>
 				<div className='flex h-12 w-12 items-center justify-center rounded-full bg-muted'>

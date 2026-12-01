@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { cookies } from 'next/headers'
 import { axiosClient } from '@/infraestructura/axios/axios-client'
+import { esErrorRedireccion } from '@/lib/errores'
 
 /** Roles y permisos frescos que devuelve el backend en GET /auth/me. */
 export type SesionBackend = {
@@ -39,6 +40,10 @@ export const obtenerUsuarioActual = async (): Promise<ResultadoUsuarioActual> =>
 		})
 		return { estado: 'ok', datos: axiosResponse.data }
 	} catch (error) {
+		// El redirect del interceptor (sesión inválida en un render de página)
+		// debe propagarse tal cual: si se degradara a 'error', el layout seguiría
+		// renderizando con claims viejos y el redirect se perdería.
+		if (esErrorRedireccion(error)) throw error
 		if (axios.isAxiosError(error) && error.response?.status === 401) {
 			return { estado: 'no_autenticado' }
 		}

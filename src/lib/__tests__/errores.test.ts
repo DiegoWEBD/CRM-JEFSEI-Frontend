@@ -3,10 +3,17 @@ import { describe, expect, it } from 'vitest'
 
 import {
 	CODIGO_CAMBIO_PASSWORD_REQUERIDO,
+	DIGEST_CAMBIO_PASSWORD_REQUERIDO,
+	DIGEST_SESION_EXPIRADA,
 	DIGEST_SIN_PERMISOS,
 	esErrorCambioPasswordRequerido,
+	esErrorRedireccion,
+	esErrorSesionExpirada,
 	esErrorSinPermisos,
+	marcarErrorCambioPasswordRequerido,
+	marcarErrorSesionExpirada,
 	marcarErrorSinPermisos,
+	UnauthorizedError,
 } from '../errores'
 
 function errorDeBackend(status: number, data: unknown = {}): AxiosError {
@@ -93,5 +100,78 @@ describe('esErrorCambioPasswordRequerido', () => {
 		expect(esErrorCambioPasswordRequerido(new Error('boom'))).toBe(false)
 		expect(esErrorCambioPasswordRequerido(null)).toBe(false)
 		expect(esErrorCambioPasswordRequerido(undefined)).toBe(false)
+	})
+
+	it('reconoce el error serializado de SSR por su digest', () => {
+		const serializado = Object.assign(new Error('Request failed with status code 403'), {
+			digest: DIGEST_CAMBIO_PASSWORD_REQUERIDO,
+		})
+
+		expect(esErrorCambioPasswordRequerido(serializado)).toBe(true)
+	})
+
+	it('marcarErrorCambioPasswordRequerido estampa el digest sin reemplazar el error', () => {
+		const original = errorDeBackend(403, { codigo: CODIGO_CAMBIO_PASSWORD_REQUERIDO })
+
+		const resultado = marcarErrorCambioPasswordRequerido(original)
+
+		expect(resultado).toBe(original)
+		expect(resultado.digest).toBe(DIGEST_CAMBIO_PASSWORD_REQUERIDO)
+		expect(resultado.response?.data).toEqual({
+			codigo: CODIGO_CAMBIO_PASSWORD_REQUERIDO,
+		})
+	})
+})
+
+describe('marcarErrorSesionExpirada / esErrorSesionExpirada', () => {
+	it('estampa el digest sin reemplazar el error', () => {
+		const original = errorDeBackend(401)
+
+		const resultado = marcarErrorSesionExpirada(original)
+
+		expect(resultado).toBe(original)
+		expect(resultado.digest).toBe(DIGEST_SESION_EXPIRADA)
+		expect(resultado.response?.status).toBe(401)
+	})
+
+	it('reconoce el error serializado de SSR por su digest', () => {
+		const serializado = Object.assign(new Error('Request failed with status code 401'), {
+			digest: DIGEST_SESION_EXPIRADA,
+		})
+
+		expect(esErrorSesionExpirada(serializado)).toBe(true)
+	})
+
+	it('reconoce un 401 de axios y un UnauthorizedError, estén marcados o no', () => {
+		expect(esErrorSesionExpirada(errorDeBackend(401))).toBe(true)
+		expect(esErrorSesionExpirada(marcarErrorSesionExpirada(errorDeBackend(401)))).toBe(true)
+		expect(esErrorSesionExpirada(new UnauthorizedError())).toBe(true)
+	})
+
+	it('no confunde otros status ni errores comunes', () => {
+		expect(esErrorSesionExpirada(errorDeBackend(403))).toBe(false)
+		expect(esErrorSesionExpirada(errorDeBackend(500))).toBe(false)
+		expect(esErrorSesionExpirada(new Error('boom'))).toBe(false)
+		expect(esErrorSesionExpirada(null)).toBe(false)
+		expect(esErrorSesionExpirada(undefined)).toBe(false)
+	})
+})
+
+describe('esErrorRedireccion', () => {
+	it('reconoce el error que lanza redirect() de Next', () => {
+		const nextRedirect = Object.assign(new Error('NEXT_REDIRECT'), {
+			digest: 'NEXT_REDIRECT;replace;/cambiar-password;307;',
+		})
+
+		expect(esErrorRedireccion(nextRedirect)).toBe(true)
+	})
+
+	it('no reconoce errores comunes, digests ajenos ni valores arbitrarios', () => {
+		expect(esErrorRedireccion(new Error('boom'))).toBe(false)
+		expect(esErrorRedireccion({ digest: DIGEST_SIN_PERMISOS })).toBe(false)
+		expect(esErrorRedireccion({ digest: 307 })).toBe(false)
+		expect(esErrorRedireccion(errorDeBackend(401))).toBe(false)
+		expect(esErrorRedireccion(null)).toBe(false)
+		expect(esErrorRedireccion(undefined)).toBe(false)
 	})
 })
