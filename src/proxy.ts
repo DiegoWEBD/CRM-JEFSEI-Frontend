@@ -32,12 +32,12 @@ export async function proxy(request: NextRequest) {
 
 	// Access token vigente → hay sesión, sin llamar al backend.
 	if (token && !tokenExpirado(token)) {
-		return esPublica ? redirigirALaApp(request) : NextResponse.next()
+		return esPublica ? redirigirALaApp(request) : siguienteConPathname(request)
 	}
 
 	// Sin refresh_token no hay forma de recuperar la sesión.
 	if (!refreshToken) {
-		const res = esPublica ? NextResponse.next() : redirigirALogin(request)
+		const res = esPublica ? siguienteConPathname(request) : redirigirALogin(request)
 		eliminarCookiesAuth(res, request)
 		return res
 	}
@@ -50,7 +50,7 @@ export async function proxy(request: NextRequest) {
 		console.log('[proxy] Refresh falló, continuando sin sesión')
 		// Limpiamos cookies inválidas para evitar bucles. En rutas protegidas
 		// además redirigimos a /login; /login se muestra sin sesión.
-		const res = esPublica ? NextResponse.next() : redirigirALogin(request)
+		const res = esPublica ? siguienteConPathname(request) : redirigirALogin(request)
 		eliminarCookiesAuth(res, request)
 		return res
 	}
@@ -68,6 +68,7 @@ export async function proxy(request: NextRequest) {
 	// Construir Cookie header con el token nuevo para que `cookies()` en
 	// Server Components (layouts, pages, use cases) lo vea en este request.
 	const requestHeaders = new Headers(request.headers)
+	requestHeaders.set('x-pathname', request.nextUrl.pathname)
 	const cookieParts: string[] = []
 	const cookies = request.cookies.getAll()
 	for (const cookie of cookies) {
@@ -97,6 +98,20 @@ export async function proxy(request: NextRequest) {
 	aplicarTokens(response, resultado)
 
 	return response
+}
+
+/**
+ * Continúa el request hacia la aplicación inyectando la ruta actual en
+ * `x-pathname`, para que los Server Components (que no ven `request.nextUrl`)
+ * sepan en qué página están — p. ej. el layout, para redirigir al cambio de
+ * contraseña sin renderizar la página que no puede cargar datos.
+ */
+function siguienteConPathname(request: NextRequest): NextResponse {
+	const requestHeaders = new Headers(request.headers)
+	requestHeaders.set('x-pathname', request.nextUrl.pathname)
+	return NextResponse.next({
+		request: { headers: requestHeaders },
+	})
 }
 
 /**

@@ -13,5 +13,8 @@ export default class Usuario {
 		public fecha_registro: string = '',
 		public habilitado: boolean = true,
 		public eliminado: boolean = false,
+		public fecha_cambio_password: string | null = null,
+		public cambio_password_obligatorio: boolean = false,
+		public requiere_cambio_password: boolean = false,
 	) {}
 }

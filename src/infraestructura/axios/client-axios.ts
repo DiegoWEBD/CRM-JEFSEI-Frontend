@@ -1,6 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from 'axios'
 import { decodificarAccessToken } from '@/lib/refresh-tokens'
-import { marcarErrorSinPermisos } from '@/lib/errores'
+import { esErrorCambioPasswordRequerido, marcarErrorSinPermisos } from '@/lib/errores'
 
 export const clientAxios = axios.create()
 
@@ -91,6 +91,17 @@ function instalarInterceptor(instancia: typeof axios | typeof clientAxios) {
 	instancia.interceptors.response.use(
 		response => response,
 		error => {
+			// Cambio de contraseña pendiente (flag forzada o contraseña
+			// vencida): el backend bloquea todas las acciones. Se avisa a la
+			// guardia para que muestre el formulario de cambio forzado; no es
+			// una denegación de permisos, así que no se estampa ese digest.
+			if (esErrorCambioPasswordRequerido(error)) {
+				if (typeof window !== 'undefined') {
+					window.dispatchEvent(new Event('password-change-required'))
+				}
+				return Promise.reject(error)
+			}
+
 			// Un 403 es una denegación definitiva: sin refresh ni redirect. Se
 			// estampa el digest de "sin permisos" para que, si el error llega a
 			// un error boundary, ErrorFallback muestre la vista correspondiente.

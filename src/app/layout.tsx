@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import './globals.css'
 import AppLayout from '@/components/layouts/app-layout'
 import Providers from '@/components/providers/providers'
 import { obtenerSesionCompleta } from '@/lib/auth'
+import { debeRedirigirCambioPassword, urlCambioPasswordConDestino } from '@/lib/rutas'
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -37,6 +40,16 @@ export default async function RootLayout({
 	children: React.ReactNode
 }>) {
 	const session = await obtenerSesionCompleta()
+
+	// Cambio de contraseña pendiente (flag forzada o contraseña vencida):
+	// ninguna página puede cargar datos hasta que se cambie, así que se
+	// redirige a la pantalla dedicada antes de renderizar. La ruta actual viaja
+	// en el header `x-pathname` (lo inyecta proxy.ts) para conservarla en ?next=.
+	const headersList = await headers()
+	const pathname = headersList.get('x-pathname')
+	if (session?.requiere_cambio_password && debeRedirigirCambioPassword(pathname)) {
+		redirect(urlCambioPasswordConDestino(pathname))
+	}
 
 	return (
 		<html

@@ -25,11 +25,16 @@ export const useAuth = () => {
         password,
       })
 
-      queryClient.clear()
       // Vuelve a la ruta que se intentaba visitar (?next=) o al home.
+      // Navegación completa: con la sesión nueva el layout redirige al cambio
+      // de contraseña si está pendiente (una navegación suave dejaría esa
+      // pantalla en blanco).
       const next = new URLSearchParams(window.location.search).get('next')
-      router.replace(destinoSeguro(next) ?? '/')
-      router.refresh()
+      // El destino se ancla con el prefijo literal '/' y sin barras iniciales:
+      // la navegación nunca puede salir del sitio aunque el ?next= sea
+      // manipulado (tampoco con el bypass /\host).
+      const ruta = (destinoSeguro(next) ?? '/').replace(/^[/\\]+/u, '')
+      window.location.replace('/' + ruta)
     } catch {
       setError('Credenciales inválidas')
     } finally {

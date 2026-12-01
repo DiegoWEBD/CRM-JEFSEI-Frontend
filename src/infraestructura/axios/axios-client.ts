@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { headers } from 'next/headers'
-import { marcarErrorSinPermisos } from '@/lib/errores'
+import { esErrorCambioPasswordRequerido, marcarErrorSinPermisos } from '@/lib/errores'
 
 export const axiosClient = axios.create({
 	baseURL: process.env.API_URL,
@@ -36,6 +36,12 @@ axiosClient.interceptors.response.use(
 		// token). Se estampa el digest de "sin permisos" sin reemplazar el
 		// AxiosError —que el BFF reenvía con `normalizarErrorServidor` y que
 		// error.tsx reconoce incluso tras la serialización Server → Client.
+		// Cambio de contraseña pendiente: no es una denegación de permisos;
+		// la guardia del cliente muestra el formulario de cambio forzado.
+		if (esErrorCambioPasswordRequerido(error)) {
+			return Promise.reject(error)
+		}
+
 		if (axios.isAxiosError(error) && error.response?.status === 403) {
 			return Promise.reject(marcarErrorSinPermisos(error))
 		}

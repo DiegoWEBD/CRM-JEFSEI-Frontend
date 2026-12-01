@@ -34,3 +34,23 @@ export function esErrorSinPermisos(error: unknown): boolean {
 	if ((error as { digest?: unknown }).digest === DIGEST_SIN_PERMISOS) return true
 	return axios.isAxiosError(error) && error.response?.status === 403
 }
+
+/** Código con el que el backend marca el 403 de cambio de contraseña pendiente. */
+export const CODIGO_CAMBIO_PASSWORD_REQUERIDO = 'CAMBIO_PASSWORD_REQUERIDO'
+
+/**
+ * Detecta el 403 de cambio de contraseña pendiente: el usuario tiene la flag
+ * forzada o la contraseña vencida y no puede operar hasta cambiarla. El
+ * backend envía el código junto al detalle de la respuesta.
+ */
+export function esErrorCambioPasswordRequerido(error: unknown): boolean {
+	if (typeof error !== 'object' || error === null) return false
+	if (axios.isAxiosError(error)) {
+		return (
+			error.response?.data?.codigo === CODIGO_CAMBIO_PASSWORD_REQUERIDO
+		)
+	}
+	return (
+		(error as { codigo?: unknown }).codigo === CODIGO_CAMBIO_PASSWORD_REQUERIDO
+	)
+}

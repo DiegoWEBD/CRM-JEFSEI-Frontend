@@ -32,6 +32,7 @@ const REMOTO_OK = {
 			{ codigo: 'AUDITOR', nombre: 'Auditor' },
 		],
 		permisos: ['CANCELAR_POLIZA', 'VER_PLAN_PAGO_GLOBAL'],
+		requiere_cambio_password: false,
 	},
 }
 
