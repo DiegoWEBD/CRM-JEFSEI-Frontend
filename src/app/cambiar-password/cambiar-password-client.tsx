@@ -23,10 +23,11 @@ export default function CambiarPasswordClient({
 	function handleCambiada() {
 		// Navegación completa: la página anterior pudo haber quedado en estado de
 		// error por las cargas bloqueadas, y así se renderiza limpia.
-		// nosemgrep: javascript.browser.security.open-redirect
-		// Falso positivo: destinoSeguro() valida el destino (solo rutas internas);
-		// si no es seguro, se usa '/'.
-		window.location.replace(destinoSeguro(next) ?? '/')
+		// El destino se ancla con el prefijo literal '/' y sin barras iniciales:
+		// la navegación nunca puede salir del sitio aunque el ?next= sea
+		// manipulado.
+		const ruta = (destinoSeguro(next) ?? '/').replace(/^[/\\]+/u, '')
+		window.location.replace('/' + ruta)
 	}
 
 	return (
