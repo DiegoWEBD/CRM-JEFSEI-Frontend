@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	debeRedirigirCambioPassword,
 	destinoSeguro,
+	destinoSinCambioPendiente,
 	esRutaPublica,
 	RUTA_CAMBIO_PASSWORD,
 	urlCambioPasswordConDestino,
@@ -32,6 +33,31 @@ describe('destinoSeguro — validación de ?next=', () => {
 	it('descarta rutas públicas para no redirigir en bucle', () => {
 		expect(destinoSeguro('/login')).toBeNull()
 		expect(destinoSeguro('/login?next=/polizas')).toBeNull()
+	})
+})
+
+describe('destinoSinCambioPendiente — salida de /cambiar-password sin cambio obligatorio', () => {
+	it('respeta ?next= cuando es una ruta interna segura', () => {
+		expect(destinoSinCambioPendiente('/prospectos')).toBe('/prospectos')
+		expect(destinoSinCambioPendiente('/prospectos?estado=nuevo')).toBe(
+			'/prospectos?estado=nuevo',
+		)
+	})
+
+	it('sin ?next= (o no seguro) va a /perfil', () => {
+		expect(destinoSinCambioPendiente(undefined)).toBe('/perfil')
+		expect(destinoSinCambioPendiente(null)).toBe('/perfil')
+		expect(destinoSinCambioPendiente('')).toBe('/perfil')
+		expect(destinoSinCambioPendiente('//evil.example/robar')).toBe('/perfil')
+		expect(destinoSinCambioPendiente('https://evil.example/robar')).toBe('/perfil')
+		expect(destinoSinCambioPendiente('/login?next=/polizas')).toBe('/perfil')
+	})
+
+	it('un ?next= que apunta a la propia pantalla va a /perfil para no dar vueltas', () => {
+		expect(destinoSinCambioPendiente(RUTA_CAMBIO_PASSWORD)).toBe('/perfil')
+		expect(destinoSinCambioPendiente('/cambiar-password?next=/personal')).toBe(
+			'/perfil',
+		)
 	})
 })
 

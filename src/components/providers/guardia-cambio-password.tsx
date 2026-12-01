@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useUserSession } from '@/hooks/auth/use-user-session'
 import {
 	RUTA_CAMBIO_PASSWORD,
+	destinoSinCambioPendiente,
 	urlCambioPasswordConDestino,
 } from '@/lib/rutas'
 
@@ -13,10 +14,17 @@ function redirigirACambioPassword() {
 	window.location.replace(urlCambioPasswordConDestino(pathname, search))
 }
 
+function redirigirDesdeCambioPassword() {
+	const next = new URLSearchParams(window.location.search).get('next')
+	window.location.replace(destinoSinCambioPendiente(next))
+}
+
 /**
  * Redirige a la pantalla dedicada /cambiar-password cuando el usuario tiene
  * el cambio de contraseña pendiente (flag forzada por un administrador o
- * contraseña vencida por la política).
+ * contraseña vencida por la política), y la abandona hacia `?next=` o
+ * /perfil cuando el cambio deja de estar pendiente estando en ella: la
+ * pantalla es exclusiva del cambio obligatorio.
  *
  * El backend ya bloquea todas las acciones del usuario con el 403
  * `CAMBIO_PASSWORD_REQUERIDO` y el layout redirige en los page loads; esta
@@ -44,6 +52,16 @@ export default function GuardiaCambioPassword() {
 			redirigirACambioPassword()
 		}
 	}, [usuario?.requiere_cambio_password])
+
+	useEffect(() => {
+		if (
+			usuario &&
+			!usuario.requiere_cambio_password &&
+			window.location.pathname === RUTA_CAMBIO_PASSWORD
+		) {
+			redirigirDesdeCambioPassword()
+		}
+	}, [usuario])
 
 	return null
 }
