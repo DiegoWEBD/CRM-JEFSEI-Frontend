@@ -5,11 +5,15 @@ WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm ci --omit-dev
+RUN npm ci
 
 COPY . .
 
 RUN npm run build
+
+# Solo dependencias de producción en la imagen final: el tooling de
+# desarrollo (eslint, vitest, typescript, etc.) no debe llegar a runtime.
+RUN npm prune --omit=dev
 
 # Producción
 FROM gcr.io/distroless/nodejs22-debian13
