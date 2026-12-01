@@ -8,15 +8,30 @@ import {
 	urlCambioPasswordConDestino,
 } from '@/lib/rutas'
 
+/**
+ * Navegación absoluta anclada al origen de la página.
+ *
+ * El destino puede venir del parámetro `?next=` de la URL, así que se resuelve
+ * contra el origen actual y solo se navega si el resultado sigue en él. Cualquier
+ * intento de salir del sitio (origen distinto) se descarta sin navegar: el
+ * destino nunca controla el `location` del navegador.
+ */
+function navegarAMismoOrigen(destino: string) {
+	const origen = window.location.origin
+	const url = new URL(destino, origen)
+	if (url.origin !== origen) return
+	window.location.replace(url.href)
+}
+
 function redirigirACambioPassword() {
 	const { pathname, search } = window.location
 	if (pathname === RUTA_CAMBIO_PASSWORD) return
-	window.location.replace(urlCambioPasswordConDestino(pathname, search))
+	navegarAMismoOrigen(urlCambioPasswordConDestino(pathname, search))
 }
 
 function redirigirDesdeCambioPassword() {
 	const next = new URLSearchParams(window.location.search).get('next')
-	window.location.replace(destinoSinCambioPendiente(next))
+	navegarAMismoOrigen(destinoSinCambioPendiente(next))
 }
 
 /**
