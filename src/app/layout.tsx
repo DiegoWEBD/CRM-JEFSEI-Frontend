@@ -6,7 +6,11 @@ import './globals.css'
 import AppLayout from '@/components/layouts/app-layout'
 import Providers from '@/components/providers/providers'
 import { obtenerSesionCompleta } from '@/lib/auth'
-import { debeRedirigirCambioPassword, urlCambioPasswordConDestino } from '@/lib/rutas'
+import {
+	debeRedirigirCambioPassword,
+	esRutaPublica,
+	urlCambioPasswordConDestino,
+} from '@/lib/rutas'
 
 const geistSans = Geist({
 	variable: '--font-geist-sans',
@@ -41,12 +45,21 @@ export default async function RootLayout({
 }>) {
 	const session = await obtenerSesionCompleta()
 
-	// Cambio de contraseña pendiente (flag forzada o contraseña vencida):
-	// ninguna página puede cargar datos hasta que se cambie, así que se
-	// redirige a la pantalla dedicada antes de renderizar. La ruta actual viaja
-	// en el header `x-pathname` (lo inyecta proxy.ts) para conservarla en ?next=.
+	// La ruta actual viaja en el header `x-pathname` (lo inyecta proxy.ts).
 	const headersList = await headers()
 	const pathname = headersList.get('x-pathname')
+
+	// Sesión inválida (revocada/expirada, detectada por GET /auth/me): no se
+	// renderiza nada. El logout borra las cookies —el JWT puede seguir vigente—
+	// y de ahí a /login; ir directo a /login haría bucle con el proxy, que
+	// devolvería el JWT vigente a la app.
+	if (!session && pathname && !esRutaPublica(pathname)) {
+		redirect('/api/auth/logout?redirect=/login')
+	}
+
+	// Cambio de contraseña pendiente (flag forzada o contraseña vencida):
+	// ninguna página puede cargar datos hasta que se cambie, así que se
+	// redirige a la pantalla dedicada antes de renderizar.
 	if (session?.requiere_cambio_password && debeRedirigirCambioPassword(pathname)) {
 		redirect(urlCambioPasswordConDestino(pathname))
 	}

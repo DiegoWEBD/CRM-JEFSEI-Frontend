@@ -64,6 +64,22 @@ export function destinoSeguro(next: string | null | undefined): string | null {
 }
 
 /**
+ * Destino al visitar /cambiar-password sin cambio pendiente: la pantalla es
+ * exclusiva del cambio obligatorio. Respeta `?next=` si es una ruta interna
+ * segura; si no existe (o apunta a la propia pantalla, para no dar vueltas)
+ * va a /perfil, donde el cambio voluntario está disponible en un diálogo.
+ */
+export function destinoSinCambioPendiente(
+	next: string | null | undefined,
+): string {
+	const destino = destinoSeguro(next)
+	if (!destino) return '/perfil'
+
+	const { pathname } = new URL(destino, 'http://destino.invalid')
+	return pathname === RUTA_CAMBIO_PASSWORD ? '/perfil' : destino
+}
+
+/**
  * URL de /login para un usuario sin sesión, conservando en `?next=` la ruta
  * que intentaba visitar para volver a ella tras autenticarse.
  */
