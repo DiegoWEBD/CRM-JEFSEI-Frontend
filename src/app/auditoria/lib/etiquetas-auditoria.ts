@@ -8,6 +8,8 @@ export const ETIQUETAS_EVENTO: Record<string, string> = {
 	EJECUTAR_ACCION: 'Acción',
 	REVOCAR_SESION: 'Revocación de sesión',
 	REVOCAR_TODAS_SESIONES: 'Revocación de sesiones',
+	CAMBIO_PASSWORD: 'Cambio de contraseña',
+	FORZAR_CAMBIO_PASSWORD: 'Forzar cambio de contraseña',
 }
 
 export const EVENTOS_CONEXION = ['LOGIN_EXITOSO', 'LOGIN_FALLIDO', 'LOGOUT']
