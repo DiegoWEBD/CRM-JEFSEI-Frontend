@@ -17,9 +17,6 @@ type TablaRegistrosAuditoriaProps = {
 	onVerDetalle: (registro: RegistroAuditoria) => void
 }
 
-const formatearFechaRegistro = (fecha: string) =>
-	formatearFecha(new Date(fecha), 'dd/MM/yyyy HH:mm:ss')
-
 function BadgeResultado({ resultado }: { resultado: string }) {
 	return (
 		<Badge variant={resultado === 'EXITO' ? 'success' : 'destructive'}>
@@ -77,7 +74,10 @@ export default function TablaRegistrosAuditoria({
 										{etiquetaEvento(registro.evento)}
 									</p>
 									<p className='text-xs text-muted-foreground'>
-										{formatearFechaRegistro(registro.fecha_registro)}
+										{formatearFecha(
+											new Date(registro.fecha_registro),
+											'dd/MM/yyyy HH:mm:ss',
+										)}
 									</p>
 									<p className='truncate text-xs text-muted-foreground'>
 										{registro.nombre_usuario ??
@@ -139,7 +139,10 @@ export default function TablaRegistrosAuditoria({
 										className='cursor-pointer border-b border-border/50 transition-colors hover:bg-accent/50 last:border-b-0'
 									>
 										<td className='whitespace-nowrap px-4 py-2.5 text-xs text-foreground'>
-											{formatearFechaRegistro(registro.fecha_registro)}
+											{formatearFecha(
+												new Date(registro.fecha_registro),
+												'dd/MM/yyyy HH:mm:ss',
+											)}
 										</td>
 										<td className='px-4 py-2.5'>
 											<Badge variant='pastel-blue'>
