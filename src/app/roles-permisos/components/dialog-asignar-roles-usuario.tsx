@@ -10,6 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/dialog'
+import CampoReautenticacion from '@/components/reautenticacion/campo-reautenticacion'
 import { Skeleton } from '@/components/skeleton'
 import Usuario from '@/dominio/usuario/usuario'
 import { useObtenerRoles } from '@/hooks/roles/use-obtener-roles'
@@ -33,16 +34,24 @@ export default function DialogAsignarRolesUsuario({
 		enableReinitialize: true,
 		initialValues: {
 			codigo_roles: usuario ? usuario.roles.map(rol => rol.codigo) : [],
+			contrasenaReautenticacion: '',
 		},
 		validationSchema: Yup.object({
 			codigo_roles: Yup.array()
 				.of(Yup.string())
 				.min(1, 'Debe asignar al menos un rol'),
+			contrasenaReautenticacion: Yup.string().required(
+				'Ingresa tu contraseña para confirmar',
+			),
 		}),
 		onSubmit: values => {
 			if (!usuario) return
 			actualizarRoles.mutate(
-				{ rut: usuario.rut, codigoRoles: values.codigo_roles },
+				{
+					rut: usuario.rut,
+					codigoRoles: values.codigo_roles,
+					contrasenaReautenticacion: values.contrasenaReautenticacion,
+				},
 				{ onSuccess: cerrarDialog },
 			)
 		},
@@ -104,6 +113,16 @@ export default function DialogAsignarRolesUsuario({
 					</div>
 
 					{errorRoles && <p className='text-xs text-destructive'>{errorRoles}</p>}
+
+				<CampoReautenticacion
+					value={formik.values.contrasenaReautenticacion}
+					onChange={v => formik.setFieldValue('contrasenaReautenticacion', v)}
+					error={
+						formik.touched.contrasenaReautenticacion
+							? (formik.errors.contrasenaReautenticacion as string)
+							: undefined
+					}
+				/>
 
 					<DialogFooter>
 						<Button

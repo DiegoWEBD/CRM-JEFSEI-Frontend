@@ -71,6 +71,7 @@ describe('DialogAsignarRoles', () => {
 		const user = userEvent.setup()
 		renderDialogo()
 
+		await user.type(screen.getByLabelText(/Contraseña actual/), 'clave')
 		await user.click(screen.getByRole('checkbox', { name: 'Gerente General' }))
 		await user.click(screen.getByRole('button', { name: 'Guardar roles' }))
 
@@ -79,6 +80,7 @@ describe('DialogAsignarRoles', () => {
 				{
 					rut: '11.111.111-1',
 					codigoRoles: ['EJECUTIVO_COMERCIAL', 'GERENTE_GENERAL'],
+					contrasenaReautenticacion: 'clave',
 				},
 				{ onSuccess: expect.any(Function) },
 			),
@@ -89,8 +91,19 @@ describe('DialogAsignarRoles', () => {
 		const user = userEvent.setup()
 		renderDialogo()
 
+		await user.type(screen.getByLabelText(/Contraseña actual/), 'clave')
 		await user.click(screen.getByRole('button', { name: 'Guardar roles' }))
 
 		await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
+	})
+
+	it('no permite guardar sin la contraseña de reautenticación', async () => {
+		const user = userEvent.setup()
+		renderDialogo()
+
+		await user.click(screen.getByRole('button', { name: 'Guardar roles' }))
+
+		// Sin contraseña el formulario no se envía (validación requerida, L-10).
+		expect(mutate).not.toHaveBeenCalled()
 	})
 })

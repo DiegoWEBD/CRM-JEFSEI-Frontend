@@ -6,8 +6,16 @@ export const useRevocarSesion = () => {
 	const queryClient = useQueryClient()
 
 	return useMutation({
-		mutationFn: async (sesionId: string) => {
-			await axios.patch(`/api/sesiones/${sesionId}/revocar`)
+		mutationFn: async ({
+			sesionId,
+			contrasenaReautenticacion,
+		}: {
+			sesionId: string
+			contrasenaReautenticacion: string
+		}) => {
+			await axios.patch(`/api/sesiones/${sesionId}/revocar`, {
+				contrasena_reautenticacion: contrasenaReautenticacion,
+			})
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['sesiones'] })

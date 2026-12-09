@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/button'
 import { Checkbox } from '@/components/checkbox'
+import CampoReautenticacion from '@/components/reautenticacion/campo-reautenticacion'
 import {
 	Dialog,
 	DialogContent,
@@ -36,16 +37,24 @@ export default function DialogAsignarRoles({
 		enableReinitialize: true,
 		initialValues: {
 			codigo_roles: usuario ? usuario.roles.map(rol => rol.codigo) : [],
+			contrasenaReautenticacion: '',
 		},
 		validationSchema: Yup.object({
 			codigo_roles: Yup.array()
 				.of(Yup.string())
 				.min(1, 'Debe asignar al menos un rol'),
+			contrasenaReautenticacion: Yup.string().required(
+				'Ingresa tu contraseña para confirmar',
+			),
 		}),
 		onSubmit: values => {
 			if (!usuario) return
 			actualizarRoles.mutate(
-				{ rut: usuario.rut, codigoRoles: values.codigo_roles },
+				{
+					rut: usuario.rut,
+					codigoRoles: values.codigo_roles,
+					contrasenaReautenticacion: values.contrasenaReautenticacion,
+				},
 				{ onSuccess: () => onOpenChange(false) },
 			)
 		},
@@ -104,6 +113,18 @@ export default function DialogAsignarRoles({
 						{errorRoles && (
 							<p className='text-xs text-destructive'>{errorRoles}</p>
 						)}
+
+						<CampoReautenticacion
+							value={formik.values.contrasenaReautenticacion}
+							onChange={v =>
+								formik.setFieldValue('contrasenaReautenticacion', v)
+							}
+							error={
+								formik.touched.contrasenaReautenticacion
+									? (formik.errors.contrasenaReautenticacion as string)
+									: undefined
+							}
+						/>
 					</div>
 
 					<div className='flex items-center justify-end gap-2 border-t border-border px-6 py-4'>

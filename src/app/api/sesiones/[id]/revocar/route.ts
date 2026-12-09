@@ -3,12 +3,13 @@ import { normalizarErrorServidor } from '@/utils/axios/normalizar-error-servidor
 import { NextResponse } from 'next/server'
 
 export async function PATCH(
-	_request: Request,
+	request: Request,
 	{ params }: { params: Promise<{ id: string }> },
 ) {
 	try {
 		const { id } = await params
-		await revocarSesion(id)
+		const body = await request.json()
+		await revocarSesion(id, body.contrasena_reautenticacion)
 		return NextResponse.json({ message: 'Sesión revocada exitosamente' })
 	} catch (error) {
 		return normalizarErrorServidor(error, 'Error revocando sesión')

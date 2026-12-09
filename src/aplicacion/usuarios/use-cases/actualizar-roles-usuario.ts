@@ -3,6 +3,8 @@ import { cookies } from 'next/headers'
 
 export type ActualizarRolesUsuarioRequest = {
 	codigo_roles: string[]
+	// L-10: contraseña actual del actor para reautenticarse (acción sensible).
+	contrasena_reautenticacion: string
 }
 
 export const actualizarRolesUsuario = async (
