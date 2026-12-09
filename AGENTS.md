@@ -6,6 +6,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Current Summary
 
+**Fix doble fetching inicial en `/auditoria`: DONE**
+
+- **Problema**: la carga inicial disparaba 2 `GET /auditoria`: el prefetch SSR consultaba `categoria='AUTENTICACION'` pero el cliente arranca en el tab "TODAS" (`categoria: null`), así que `esConsultaInicial` era false, el `initialData` se descartaba y React Query consultaba de nuevo (con un dataset distinto; el fetch SSR se desperdiciaba siempre). Además el `useQuery` no tenía `staleTime` (0 → la data hidratada se considera obsoleta al montar y se refetchea aunque las claves calzen).
+- **Fix** (patrón de `cotizaciones-estudios`/`sesiones`): nuevo `src/hooks/auditoria/query-key-auditoria.ts` (fuente única: `TAMANO_PAGINA=15`, `filtrosIniciales()` con `categoria: null` = tab "TODAS", `queryKeyAuditoria`, `esConsultaInicial`); `use-registros-auditoria.ts` arma la queryKey con ese helper (misma firma plana, `auditoria-client.tsx` intacto) + `staleTime: 30_000`; `panel-inner.tsx` prefetch con `QueryClient` + `dehydrate`/`HydrationBoundary` usando `queryKeyAuditoria(filtrosIniciales())`.
+- **Tests**: `src/hooks/auditoria/__tests__/query-key-auditoria.test.ts`, `use-registros-auditoria.test.tsx` (hidratación sin fetch + query params del BFF) y `src/app/auditoria/__tests__/auditoria-client-hidratacion.test.tsx` (montar el `AuditoriaClient` real con `initialData` no fetchea —regresión del bug—; cambiar de tab hace exactamente 1 fetch con `categoria=`). Ojo: los `TabsTrigger` de Radix no cambian de valor con `fireEvent.click` en jsdom; usar `userEvent.click`. Suite 621 en verde + `typecheck`/`lint`/`build` OK.
+
 **401/403 del render del servidor → redirects (bug sesión revocada / cambio forzado con sidebar): DONE**
 
 - **Problema**: con datos fetcheados en el render RSC (`PanelHome`, `panel-inner.tsx` ×18), un admin que forzaba el cambio de contraseña (403 `CAMBIO_PASSWORD_REQUERIDO`) o una sesión revocada (401) producían una **pantalla de error** al navegar con el sidebar; solo al recargar funcionaba (el layout/proxy redirigen en page loads). Los flujos client-side ya lo manejaban con eventos (`password-change-required` / `session-expired`), pero los eventos de `window` no existen en el render del servidor.
