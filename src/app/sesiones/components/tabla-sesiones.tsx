@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/card'
 import Paginacion from '@/components/paginacion/paginacion'
 import { Skeleton } from '@/components/skeleton'
 import Sesion from '@/dominio/sesion/sesion'
+import { useUserSession } from '@/hooks/auth/use-user-session'
 import { formatearFecha } from '@/utils/formatear-fecha'
 import { ShieldBan } from 'lucide-react'
 
@@ -58,6 +59,9 @@ export default function TablaSesiones({
 	onPaginaChange,
 	onRevocar,
 }: TablaSesionesProps) {
+	const { tienePermiso } = useUserSession()
+	const puedeRevocar = tienePermiso('REVOCAR_SESIONES')
+
 	if (isFetching && sesiones.length === 0) {
 		return <SkeletonTabla />
 	}
@@ -107,7 +111,7 @@ export default function TablaSesiones({
 								</div>
 								<div className='flex flex-col items-end gap-2'>
 									<BadgeEstado sesion={sesion} />
-									{sesion.esta_activa && (
+									{sesion.esta_activa && puedeRevocar && (
 										<Button
 											variant='outline'
 											size='sm'
@@ -193,7 +197,7 @@ export default function TablaSesiones({
 										<BadgeEstado sesion={sesion} />
 									</td>
 									<td className='px-4 py-2.5'>
-										{sesion.esta_activa && (
+										{sesion.esta_activa && puedeRevocar && (
 											<Button
 												variant='outline'
 												size='sm'

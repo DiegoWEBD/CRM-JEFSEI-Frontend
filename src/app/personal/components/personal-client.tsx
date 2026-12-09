@@ -1,10 +1,8 @@
 'use client'
 
-import { RegistrarUsuarioRequest } from '@/aplicacion/usuarios/use-cases/registrar-usuario'
 import { Badge } from '@/components/badge'
 import { Button } from '@/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/card'
-import { Checkbox } from '@/components/checkbox'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import {
 	Dialog,
@@ -33,15 +31,16 @@ import {
 } from '@/components/table'
 import Usuario from '@/dominio/usuario/usuario'
 import { useUserSession } from '@/hooks/auth/use-user-session'
-import { useObtenerRoles, type RolJson } from '@/hooks/roles/use-obtener-roles'
+import { useObtenerRoles } from '@/hooks/roles/use-obtener-roles'
 import { useSucursales } from '@/hooks/sucursales/use-sucursales'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useActualizarUsuario } from '@/hooks/usuarios/use-actualizar-usuario'
 import { useEliminarUsuario } from '@/hooks/usuarios/use-eliminar-usuario'
 import { useForzarCambioPassword } from '@/hooks/usuarios/use-forzar-cambio-password'
+import { useHabilitarUsuario } from '@/hooks/usuarios/use-habilitar-usuario'
 import { useRegistrarUsuario } from '@/hooks/usuarios/use-registrar-usuario'
+import { useRestablecerPasswordTemporal } from '@/hooks/usuarios/use-restablecer-password-temporal'
 import { useUsuarios } from '@/hooks/usuarios/use-usuarios'
-import { esquemaPassword } from '@/lib/validacion-password'
 import { classInputRut } from '@/utils/class-input-rut'
 import { formatRut } from '@/utils/format-rut'
 import {
@@ -52,8 +51,6 @@ import { useFormik } from 'formik'
 import {
 	Building2,
 	ExternalLink,
-	Eye,
-	EyeOff,
 	KeyRound,
 	Mail,
 	Phone,
@@ -62,17 +59,28 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import * as Yup from 'yup'
+import DialogAsignarRoles from './dialog-asignar-roles'
+import DialogRestablecerPassword from './dialog-restablecer-password'
 import InicialesUsuario from './iniciales-usuario'
+import MenuAccionesUsuario from './menu-acciones-usuario'
 import PoliticaPasswordCard from './politica-password-card'
 
 function CardUsuario({
 	usuario,
 	onVerDetalle,
+	onEditar,
+	onAsignarRoles,
+	onRestablecerPassword,
+	onHabilitar,
 	onEliminar,
 	onForzarCambio,
 }: {
 	usuario: Usuario
 	onVerDetalle: (usuario: Usuario) => void
+	onEditar?: (usuario: Usuario) => void
+	onAsignarRoles?: (usuario: Usuario) => void
+	onRestablecerPassword?: (usuario: Usuario) => void
+	onHabilitar?: (usuario: Usuario, habilitado: boolean) => void
 	onEliminar?: (usuario: Usuario) => void
 	onForzarCambio?: (usuario: Usuario, obligatorio: boolean) => void
 }) {
@@ -134,44 +142,27 @@ function CardUsuario({
 						)}
 					</div>
 
-					<Button
-						variant='outline'
-						size='sm'
-						className='mt-0.5 shrink-0 gap-1 text-xs'
-						onClick={() => onVerDetalle(usuario)}
-					>
-						<ExternalLink className='size-3' />
-						<span className='hidden sm:inline'>Ver detalle</span>
-					</Button>
-					{onEliminar && (
-						<Button
-							variant='destructive'
-							size='sm'
-							className='mt-0.5 shrink-0 gap-1 text-xs'
-							onClick={() => onEliminar(usuario)}
-						>
-							Eliminar
-						</Button>
-					)}
-				</div>
-
-				{onForzarCambio && (
-					<div className='mt-2 flex justify-end'>
+					<div className='flex shrink-0 items-center gap-1'>
 						<Button
 							variant='outline'
 							size='sm'
-							className='h-8 shrink-0 gap-1 px-2.5 text-xs shadow-none'
-							onClick={() =>
-								onForzarCambio(usuario, !usuario.cambio_password_obligatorio)
-							}
+							className='mt-0.5 shrink-0 gap-1 text-xs'
+							onClick={() => onVerDetalle(usuario)}
 						>
-							<KeyRound className='size-3' />
-							{usuario.cambio_password_obligatorio
-								? 'Quitar obligación de cambio'
-								: 'Forzar cambio de contraseña'}
+							<ExternalLink className='size-3' />
+							<span className='hidden sm:inline'>Ver detalle</span>
 						</Button>
+						<MenuAccionesUsuario
+							usuario={usuario}
+							onEditar={onEditar}
+							onAsignarRoles={onAsignarRoles}
+							onRestablecerPassword={onRestablecerPassword}
+							onHabilitar={onHabilitar}
+							onEliminar={onEliminar}
+							onForzarCambio={onForzarCambio}
+						/>
 					</div>
-				)}
+				</div>
 			</CardContent>
 		</Card>
 	)
@@ -192,13 +183,22 @@ export default function PersonalClient() {
 
 	const { data: roles } = useObtenerRoles()
 	const rolesList = roles ?? []
-	const { tieneRol, tienePermiso } = useUserSession()
+	const { tienePermiso } = useUserSession()
 	const eliminarMutation = useEliminarUsuario()
 	const forzarCambioMutation = useForzarCambioPassword()
+	const habilitarMutation = useHabilitarUsuario()
+	const restablecerPasswordMutation = useRestablecerPasswordTemporal()
 	const puedeForzarCambio = tienePermiso('ADMINISTRAR_POLITICA_PASSWORD')
 
 	const [usuarioDetalle, setUsuarioDetalle] = useState<Usuario | null>(null)
+	const [usuarioAEditar, setUsuarioAEditar] = useState<Usuario | null>(null)
+	const [usuarioARoles, setUsuarioARoles] = useState<Usuario | null>(null)
 	const [usuarioAEliminar, setUsuarioAEliminar] = useState<Usuario | null>(null)
+	const [contrasenaTemporal, setContrasenaTemporal] = useState<{
+		rut: string
+		nombre: string
+		contrasena: string
+	} | null>(null)
 	const [cambioPasswordAConfirmar, setCambioPasswordAConfirmar] = useState<{
 		usuario: Usuario
 		obligatorio: boolean
@@ -212,6 +212,15 @@ export default function PersonalClient() {
 
 	const solicitarCambioPassword = (usuario: Usuario, obligatorio: boolean) => {
 		setCambioPasswordAConfirmar({ usuario, obligatorio })
+	}
+
+	const restablecerPassword = async (usuario: Usuario) => {
+		const response = await restablecerPasswordMutation.mutateAsync(usuario.rut)
+		setContrasenaTemporal({
+			rut: usuario.rut,
+			nombre: usuario.nombre,
+			contrasena: response.contrasena_temporal,
+		})
 	}
 
 	return (
@@ -235,7 +244,7 @@ export default function PersonalClient() {
 						<span className='text-sm text-muted-foreground'>
 							Mostrando {response?.data?.length ?? 0} de {response?.total ?? 0}
 						</span>
-						<PermissionGuard allowedPermissions={['ADMINISTRAR_USUARIOS']}>
+						<PermissionGuard allowedPermissions={['USUARIO_CREAR']}>
 							<Button
 								size='sm'
 								className='h-9 text-xs'
@@ -261,11 +270,13 @@ export default function PersonalClient() {
 											key={usuario.rut}
 											usuario={usuario}
 											onVerDetalle={setUsuarioDetalle}
-											onEliminar={
-												tieneRol('GERENTE_GENERAL')
-													? setUsuarioAEliminar
-													: undefined
+											onEditar={setUsuarioAEditar}
+											onAsignarRoles={setUsuarioARoles}
+											onRestablecerPassword={restablecerPassword}
+											onHabilitar={(u, habilitado) =>
+												habilitarMutation.mutate({ rut: u.rut, habilitado })
 											}
+											onEliminar={setUsuarioAEliminar}
 											onForzarCambio={
 												puedeForzarCambio ? solicitarCambioPassword : undefined
 											}
@@ -393,34 +404,21 @@ export default function PersonalClient() {
 													>
 														Ver detalle
 													</Button>
-													{puedeForzarCambio && (
-														<Button
-															size='sm'
-															variant='outline'
-															className='h-8 shrink-0 gap-1 px-2.5 text-xs shadow-none'
-															onClick={() =>
-																solicitarCambioPassword(
-																	usuario,
-																	!usuario.cambio_password_obligatorio,
-																)
-															}
-														>
-															<KeyRound className='size-3' />
-															{usuario.cambio_password_obligatorio
-																? 'Quitar obligación'
-																: 'Forzar cambio'}
-														</Button>
-													)}
-													{tieneRol('GERENTE_GENERAL') && (
-														<Button
-															size='sm'
-															variant='destructive'
-															className='h-8 shrink-0 px-2.5 text-xs shadow-none'
-															onClick={() => setUsuarioAEliminar(usuario)}
-														>
-															Eliminar
-														</Button>
-													)}
+													<MenuAccionesUsuario
+														usuario={usuario}
+														onEditar={setUsuarioAEditar}
+														onAsignarRoles={setUsuarioARoles}
+														onRestablecerPassword={restablecerPassword}
+														onHabilitar={(u, habilitado) =>
+															habilitarMutation.mutate({ rut: u.rut, habilitado })
+														}
+														onEliminar={setUsuarioAEliminar}
+														onForzarCambio={
+															puedeForzarCambio
+																? solicitarCambioPassword
+																: undefined
+														}
+													/>
 												</div>
 											</TableCell>
 										</TableRow>
@@ -451,17 +449,34 @@ export default function PersonalClient() {
 				</div>
 
 				<DialogEditarUsuario
-					usuario={usuarioDetalle}
+					usuario={usuarioAEditar ?? usuarioDetalle}
+					soloLectura={usuarioAEditar === null}
 					onOpenChange={open => {
-						if (!open) setUsuarioDetalle(null)
+						if (!open) {
+							setUsuarioAEditar(null)
+							setUsuarioDetalle(null)
+						}
 					}}
-					rolesList={rolesList}
 				/>
 
 				<DialogRegistrarUsuario
 					abierto={registrarAbierto}
 					onOpenChange={setRegistrarAbierto}
+				/>
+
+				<DialogAsignarRoles
+					usuario={usuarioARoles}
 					rolesList={rolesList}
+					onOpenChange={open => {
+						if (!open) setUsuarioARoles(null)
+					}}
+				/>
+
+				<DialogRestablecerPassword
+					contrasenaTemporal={contrasenaTemporal}
+					onOpenChange={open => {
+						if (!open) setContrasenaTemporal(null)
+					}}
 				/>
 
 				<ConfirmDialog
@@ -545,8 +560,6 @@ type RegistrarFormValues = {
 	correo: string | null
 	telefono: string | null
 	idSucursal: number | null
-	password: string
-	roles: string[]
 	metaMensualUf: number | null
 	porcentajeComision: number | null
 }
@@ -554,15 +567,15 @@ type RegistrarFormValues = {
 function DialogRegistrarUsuario({
 	abierto,
 	onOpenChange,
-	rolesList,
 }: {
 	abierto: boolean
 	onOpenChange: (open: boolean) => void
-	rolesList: RolJson[]
 }) {
 	const { data: sucursales } = useSucursales()
 	const mutation = useRegistrarUsuario()
-	const [showPassword, setShowPassword] = useState(false)
+	const [contrasenaTemporal, setContrasenaTemporal] = useState<string | null>(
+		null,
+	)
 
 	const validationSchema = Yup.object({
 		nombre: Yup.string().required('El nombre es obligatorio'),
@@ -577,8 +590,6 @@ function DialogRegistrarUsuario({
 		idSucursal: Yup.number()
 			.typeError('Debe seleccionar una sucursal')
 			.required('Debe seleccionar una sucursal'),
-		password: esquemaPassword(true),
-		roles: Yup.array().min(1, 'Debe seleccionar al menos un rol'),
 	})
 
 	const formik = useFormik<RegistrarFormValues>({
@@ -589,22 +600,18 @@ function DialogRegistrarUsuario({
 			correo: '',
 			telefono: '',
 			idSucursal: null,
-			password: '',
-			roles: [],
 			metaMensualUf: null,
 			porcentajeComision: null,
 		},
 		validationSchema,
 		onSubmit: async values => {
-			const request: RegistrarUsuarioRequest = {
+			const request = {
 				rut: values.rut.replace(/[^0-9kK]/g, '').toUpperCase(),
 				nombre: values.nombre.trim(),
 				correo: values.correo?.trim() || null,
 				telefono:
 					values.telefono?.length === 8 ? '+569' + values.telefono : null,
 				id_sucursal: values.idSucursal!,
-				password: values.password,
-				codigo_roles: values.roles,
 				meta_mensual_uf: values.metaMensualUf
 					? Number(values.metaMensualUf)
 					: null,
@@ -612,14 +619,73 @@ function DialogRegistrarUsuario({
 					? Number(values.porcentajeComision) / 100
 					: null,
 			}
-			await mutation.mutateAsync(request)
-			onOpenChange(false)
+			const response = await mutation.mutateAsync(request)
+			setContrasenaTemporal(response.contrasena_temporal)
 		},
 	})
 
 	const handleOpenChange = (open: boolean) => {
-		if (!open) formik.resetForm()
+		if (!open) {
+			formik.resetForm()
+			setContrasenaTemporal(null)
+		}
 		onOpenChange(open)
+	}
+
+	if (contrasenaTemporal) {
+		return (
+			<Dialog open={abierto} onOpenChange={handleOpenChange}>
+				<DialogContent className='max-h-[90vh] overflow-y-auto p-0 sm:max-w-xl'>
+					<div className='border-b border-border px-6 py-4'>
+						<DialogTitle className='text-lg font-semibold'>
+							Usuario registrado
+						</DialogTitle>
+						<DialogDescription className='text-sm text-muted-foreground'>
+							La contraseña temporal se muestra una sola vez. Guárdala y
+							entrégala al usuario por un canal seguro.
+						</DialogDescription>
+					</div>
+
+					<div className='space-y-4 px-6 py-4'>
+						<div className='rounded-md border border-amber-300 bg-amber-50 p-4'>
+							<Label className='text-xs text-muted-foreground'>
+								Contraseña temporal
+							</Label>
+							<p className='mt-1 font-mono text-sm select-all'>
+								{contrasenaTemporal}
+							</p>
+						</div>
+						<p className='text-xs text-muted-foreground'>
+							El usuario deberá cambiar esta contraseña en su próximo inicio de
+							sesión.
+						</p>
+					</div>
+
+					<div className='flex items-center justify-end gap-2 border-t border-border px-6 py-4'>
+						<Button
+							type='button'
+							variant='outline'
+							size='sm'
+							className='h-9 gap-1 text-xs'
+							onClick={() => {
+								navigator.clipboard.writeText(contrasenaTemporal)
+							}}
+						>
+							<KeyRound className='size-3' />
+							Copiar
+						</Button>
+						<Button
+							type='button'
+							size='sm'
+							className='h-9 text-xs'
+							onClick={() => handleOpenChange(false)}
+						>
+							Entendido
+						</Button>
+					</div>
+				</DialogContent>
+			</Dialog>
+		)
 	}
 
 	return (
@@ -734,67 +800,6 @@ function DialogRegistrarUsuario({
 									</p>
 								)}
 							</div>
-							<div className='space-y-1.5'>
-								<Label htmlFor='password-crear'>Contraseña *</Label>
-								<div className='relative'>
-									<Input
-										id='password-crear'
-										type={showPassword ? 'text' : 'password'}
-										className='h-9 text-sm shadow-none pr-9'
-										placeholder='••••••••'
-										name='password'
-										value={formik.values.password}
-										onChange={formik.handleChange}
-										onBlur={formik.handleBlur}
-									/>
-									<button
-										type='button'
-										className='absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-										onClick={() => setShowPassword(!showPassword)}
-										tabIndex={-1}
-									>
-										{showPassword ? (
-											<EyeOff className='size-4' />
-										) : (
-											<Eye className='size-4' />
-										)}
-									</button>
-								</div>
-
-								{formik.touched.password && formik.errors.password && (
-									<p className='text-xs text-destructive'>
-										{formik.errors.password}
-									</p>
-								)}
-							</div>
-						</div>
-
-						<div className='space-y-1.5'>
-							<Label>Roles *</Label>
-							<div className='grid gap-1.5 sm:grid-cols-2'>
-								{rolesList.map(rol => (
-									<label
-										key={rol.codigo}
-										className='flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-muted/40'
-									>
-										<Checkbox
-											checked={formik.values.roles.includes(rol.codigo)}
-											onCheckedChange={() => {
-												const nuevos = formik.values.roles.includes(rol.codigo)
-													? formik.values.roles.filter(r => r !== rol.codigo)
-													: [...formik.values.roles, rol.codigo]
-												formik.setFieldValue('roles', nuevos)
-											}}
-										/>
-										{rol.nombre}
-									</label>
-								))}
-							</div>
-							{formik.touched.roles && formik.errors.roles && (
-								<p className='text-xs text-destructive'>
-									{formik.errors.roles}
-								</p>
-							)}
 						</div>
 
 						<div className='grid gap-4 sm:grid-cols-3'>
@@ -867,27 +872,25 @@ type EditarUsuarioFormValues = {
 	correo: string
 	telefono: string
 	idSucursal: number | null
-	roles: string[]
-	password: string
 	metaMensualUf: string
 	porcentajeComision: string
-	habilitado: boolean
 }
 
-function DialogEditarUsuario({
+export function DialogEditarUsuario({
 	usuario,
+	soloLectura,
 	onOpenChange,
-	rolesList,
 }: {
 	usuario: Usuario | null
+	soloLectura: boolean
 	onOpenChange: (open: boolean) => void
-	rolesList: RolJson[]
 }) {
 	const { data: sucursales } = useSucursales()
 	const mutation = useActualizarUsuario()
 	const { tienePermiso } = useUserSession()
-	const puedeEditar = tienePermiso('ADMINISTRAR_USUARIOS')
-	const [showPassword, setShowPassword] = useState(false)
+	// Solo datos básicos con USUARIO_EDITAR_DATOS (decisión D-1a). Roles,
+	// contraseña y estado habilitado se gestionan por sus propias acciones.
+	const puedeEditar = !soloLectura && tienePermiso('USUARIO_EDITAR_DATOS')
 
 	const validationSchema = Yup.object({
 		nombre: Yup.string().required('El nombre es obligatorio'),
@@ -896,8 +899,6 @@ function DialogEditarUsuario({
 		idSucursal: Yup.number()
 			.typeError('Debe seleccionar una sucursal')
 			.required('Debe seleccionar una sucursal'),
-		roles: Yup.array().min(1, 'Debe seleccionar al menos un rol'),
-		password: esquemaPassword(false),
 		porcentajeComision: Yup.string().test(
 			'max',
 			'El porcentaje no puede superar 100',
@@ -920,15 +921,12 @@ function DialogEditarUsuario({
 				const found = sucursales?.find(s => s.nombre === usuario.sucursal)
 				return found?.id ?? null
 			})(),
-			roles: usuario?.roles.map(r => r.codigo) ?? [],
-			password: '',
 			metaMensualUf:
 				usuario?.meta_mensual_uf != null ? String(usuario.meta_mensual_uf) : '',
 			porcentajeComision:
 				usuario?.porcentaje_comision != null
 					? String(usuario.porcentaje_comision * 100)
 					: '',
-			habilitado: usuario?.habilitado ?? true,
 		},
 		validationSchema,
 		onSubmit: values => {
@@ -939,26 +937,16 @@ function DialogEditarUsuario({
 				telefono:
 					values.telefono.length === 8 ? '+569' + values.telefono : null,
 				id_sucursal: values.idSucursal!,
-				password: values.password || undefined,
 				meta_mensual_uf: values.metaMensualUf
 					? Number(values.metaMensualUf)
 					: null,
-				codigo_roles: values.roles,
 				porcentaje_comision: values.porcentajeComision
 					? Number(values.porcentajeComision) / 100
 					: null,
-				habilitado: values.habilitado,
 			})
 			onOpenChange(false)
 		},
 	})
-
-	const toggleRol = (codigo: string) => {
-		const nuevos = formik.values.roles.includes(codigo)
-			? formik.values.roles.filter(r => r !== codigo)
-			: [...formik.values.roles, codigo]
-		formik.setFieldValue('roles', nuevos)
-	}
 
 	return (
 		<Dialog open={usuario != null} onOpenChange={onOpenChange}>
@@ -1044,40 +1032,6 @@ function DialogEditarUsuario({
 										</p>
 									)}
 								</Campo>
-								<Campo label='Contraseña'>
-									<div className='relative'>
-										<Input
-											name='password'
-											type={showPassword ? 'text' : 'password'}
-											className='h-9 pr-9 text-sm shadow-none'
-											placeholder='••••••••'
-											value={formik.values.password}
-											onChange={formik.handleChange}
-											onBlur={formik.handleBlur}
-											disabled={!puedeEditar}
-										/>
-										<button
-											type='button'
-											className='absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-											onClick={() => setShowPassword(!showPassword)}
-											tabIndex={-1}
-										>
-											{showPassword ? (
-												<EyeOff className='size-4' />
-											) : (
-												<Eye className='size-4' />
-											)}
-										</button>
-									</div>
-									<p className='text-xs text-muted-foreground'>
-										Déjala en blanco para mantener la contraseña actual.
-									</p>
-									{formik.touched.password && formik.errors.password && (
-										<p className='text-xs text-destructive'>
-											{formik.errors.password}
-										</p>
-									)}
-								</Campo>
 								<Campo label='Sucursal' className='sm:col-span-2'>
 									<Select
 										disabled={!puedeEditar}
@@ -1113,35 +1067,11 @@ function DialogEditarUsuario({
 						<Card className='border-border bg-card shadow-none'>
 							<CardHeader className='pb-2 pt-3'>
 								<CardTitle className='text-sm font-semibold leading-tight tracking-tight text-foreground'>
-									Roles y configuración
+									Configuración comercial
 								</CardTitle>
 							</CardHeader>
 							<CardContent className='space-y-3 pb-4'>
-								<div className='space-y-1.5'>
-									<Label className='text-xs'>Roles</Label>
-									<div className='grid gap-1.5 sm:grid-cols-2'>
-										{rolesList.map(rol => (
-											<label
-												key={rol.codigo}
-												className='flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-muted/40'
-											>
-												<Checkbox
-													checked={formik.values.roles.includes(rol.codigo)}
-													onCheckedChange={() => toggleRol(rol.codigo)}
-													disabled={!puedeEditar}
-												/>
-												{rol.nombre}
-											</label>
-										))}
-									</div>
-									{formik.touched.roles && formik.errors.roles && (
-										<p className='text-xs text-destructive'>
-											{formik.errors.roles}
-										</p>
-									)}
-								</div>
-
-								<div className='grid gap-4 sm:grid-cols-3'>
+								<div className='grid gap-4 sm:grid-cols-2'>
 									<Campo label='Meta mensual UF'>
 										<Input
 											name='metaMensualUf'
@@ -1175,24 +1105,6 @@ function DialogEditarUsuario({
 												</p>
 											)}
 									</Campo>
-									<div className='flex items-end pb-2.5'></div>
-								</div>
-
-								<div className='flex items-center gap-2'>
-									<Checkbox
-										id='habilitado'
-										checked={formik.values.habilitado}
-										onCheckedChange={v =>
-											formik.setFieldValue('habilitado', v === true)
-										}
-										disabled={!puedeEditar}
-									/>
-									<Label
-										htmlFor='habilitado'
-										className='text-xs cursor-pointer'
-									>
-										Habilitado
-									</Label>
 								</div>
 							</CardContent>
 						</Card>
