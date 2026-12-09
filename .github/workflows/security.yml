@@ -77,7 +77,7 @@ jobs:
 
       - name: 🐳 Build Docker image
         run: |
-          docker build -t nextjs-app .
+          docker build --pull --no-cache -t nextjs-app .
 
       - name: 🔎 Escaneo de imagen Docker
         uses: aquasecurity/trivy-action@master
