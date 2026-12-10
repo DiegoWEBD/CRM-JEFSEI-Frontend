@@ -13,6 +13,7 @@ export async function PUT(request: Request, props: Props) {
 		const body = await request.json()
 		const resultado = await actualizarRolesUsuario(rut, {
 			codigo_roles: body.codigo_roles,
+			contrasena_reautenticacion: body.contrasena_reautenticacion,
 		})
 
 		return NextResponse.json(resultado)

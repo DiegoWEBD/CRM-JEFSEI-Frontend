@@ -1,19 +1,27 @@
 import { ObtenerRegistrosAuditoriaResponse } from '@/aplicacion/auditoria/dtos/obtener-registros-auditoria-response'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import axios from 'axios'
+import {
+	esConsultaInicial,
+	queryKeyAuditoria,
+	TAMANO_PAGINA,
+	type FiltrosAuditoria,
+} from './query-key-auditoria'
 
 export type UseRegistrosAuditoriaParams = {
 	initialData?: ObtenerRegistrosAuditoriaResponse
-	categoria: string | null
-	evento: string | null
-	textoBusqueda: string
-	fechaDesde: string | null
-	fechaHasta: string | null
-	ipOrigen: string
-	pagina: number
-	tamanoPagina?: number
-}
+} & Omit<FiltrosAuditoria, 'tamanoPagina'> & {
+		tamanoPagina?: number
+	}
 
+/**
+ * Listado paginado de registros de auditoría para el panel.
+ *
+ * La queryKey se construye con `queryKeyAuditoria` —la misma que usa el
+ * prefetch SSR (`panel-inner.tsx`)—: sus valores deben calzar exactamente
+ * (orden, tipos y valores) o la hidratación no se aprovecharía y se
+ * dispararía un segundo fetch.
+ */
 export const useRegistrosAuditoria = ({
 	initialData,
 	categoria,
@@ -23,30 +31,21 @@ export const useRegistrosAuditoria = ({
 	fechaHasta,
 	ipOrigen,
 	pagina,
-	tamanoPagina = 15,
+	tamanoPagina = TAMANO_PAGINA,
 }: UseRegistrosAuditoriaParams) => {
-	const esConsultaInicial =
-		categoria === 'AUTENTICACION' &&
-		evento === null &&
-		textoBusqueda === '' &&
-		fechaDesde === null &&
-		fechaHasta === null &&
-		ipOrigen === '' &&
-		pagina === 1 &&
-		tamanoPagina === 15
+	const filtros: FiltrosAuditoria = {
+		categoria,
+		evento,
+		textoBusqueda,
+		fechaDesde,
+		fechaHasta,
+		ipOrigen,
+		pagina,
+		tamanoPagina,
+	}
 
 	return useQuery({
-		queryKey: [
-			'auditoria',
-			categoria,
-			evento,
-			textoBusqueda,
-			fechaDesde,
-			fechaHasta,
-			ipOrigen,
-			pagina,
-			tamanoPagina,
-		],
+		queryKey: queryKeyAuditoria(filtros),
 		queryFn: async () => {
 			const params = new URLSearchParams()
 			if (categoria) params.set('categoria', categoria)
@@ -61,7 +60,12 @@ export const useRegistrosAuditoria = ({
 			const response = await axios.get(`/api/auditoria?${params.toString()}`)
 			return response.data as ObtenerRegistrosAuditoriaResponse
 		},
-		initialData: esConsultaInicial ? initialData : undefined,
+		initialData: esConsultaInicial(filtros) ? initialData : undefined,
 		placeholderData: keepPreviousData,
+		// Los datos del prefetch SSR deben sobrevivir el montaje sin un segundo
+		// fetch: con staleTime 0 la query hidratada se considera obsoleta al
+		// instante y se volvería a consultar. Las invalidaciones por mutaciones
+		// siguen forzando el refetch.
+		staleTime: 30_000,
 	})
 }

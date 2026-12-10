@@ -24,6 +24,5 @@ export default class Cotizacion {
 		public prima_bruta: number,
 		public estado: EstadoCotizacionBackend,
 		public nombre_archivo?: string,
-		public archivo_base64?: string,
 	) {}
 }

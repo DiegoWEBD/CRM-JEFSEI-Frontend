@@ -1,5 +1,9 @@
 import { obtenerSesiones } from '@/aplicacion/sesiones/use-cases/obtener-sesiones'
 import {
+	filtrosIniciales,
+	queryKeySesiones,
+} from '@/hooks/sesiones/query-key-sesiones'
+import {
 	QueryClient,
 	dehydrate,
 	HydrationBoundary,
@@ -9,21 +13,23 @@ import SesionesClient from './components/sesiones-client'
 /**
  * Prefetch SSR de la consulta inicial: sesiones activas, página 1.
  *
- * La queryKey debe calzar exactamente con la de `useSesiones` para que
- * la hidratación sea efectiva y no se dispare un segundo fetch.
+ * La queryKey se construye con el mismo `queryKeySesiones` y los mismos
+ * `filtrosIniciales` que usa el hook en el cliente, para que la hidratación
+ * sea efectiva y no se dispare un segundo fetch.
  */
 export async function PanelInner() {
 	const queryClient = new QueryClient()
+	const filtros = filtrosIniciales()
 
 	await queryClient.query({
-		queryKey: ['sesiones', '', null, 'activas', 1, 15],
+		queryKey: queryKeySesiones(filtros),
 		queryFn: () =>
 			obtenerSesiones({
-				textoBusqueda: '',
-				rutUsuario: null,
-				estado: 'activas',
-				pagina: 1,
-				tamanoPagina: 15,
+				textoBusqueda: filtros.textoBusqueda,
+				rutUsuario: filtros.rutUsuario,
+				estado: filtros.estado,
+				pagina: filtros.pagina,
+				tamanoPagina: filtros.tamanoPagina,
 			}),
 	})
 

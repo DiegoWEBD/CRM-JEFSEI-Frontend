@@ -3,6 +3,7 @@
 import PanelLayout from '@/components/paneles/panel-layout/panel-layout'
 import { Tabs, TabsList, TabsTrigger } from '@/components/tabs'
 import Sesion from '@/dominio/sesion/sesion'
+import { ESTADO_SESION_INICIAL } from '@/hooks/sesiones/query-key-sesiones'
 import { useSesiones } from '@/hooks/sesiones/use-sesiones'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useState } from 'react'
@@ -13,7 +14,7 @@ import TablaSesiones from './tabla-sesiones'
 type EstadoSesion = 'activas' | 'inactivas' | 'todas'
 
 export default function SesionesClient() {
-	const [tab, setTab] = useState<EstadoSesion>('activas')
+	const [tab, setTab] = useState<EstadoSesion>(ESTADO_SESION_INICIAL)
 	const [pagina, setPagina] = useState(1)
 	const [inputBusqueda, setInputBusqueda] = useState('')
 	const textoBusqueda = useDebounce(inputBusqueda, 300)

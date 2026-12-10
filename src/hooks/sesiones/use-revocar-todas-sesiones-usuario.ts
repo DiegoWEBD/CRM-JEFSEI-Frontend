@@ -6,8 +6,16 @@ export const useRevocarTodasSesionesUsuario = () => {
 	const queryClient = useQueryClient()
 
 	return useMutation({
-		mutationFn: async (rutUsuario: string) => {
-			await axios.patch(`/api/sesiones/usuario/${rutUsuario}/revocar-todas`)
+		mutationFn: async ({
+			rutUsuario,
+			contrasenaReautenticacion,
+		}: {
+			rutUsuario: string
+			contrasenaReautenticacion: string
+		}) => {
+			await axios.patch(`/api/sesiones/usuario/${rutUsuario}/revocar-todas`, {
+				contrasena_reautenticacion: contrasenaReautenticacion,
+			})
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['sesiones'] })

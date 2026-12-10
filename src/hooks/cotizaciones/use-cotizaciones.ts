@@ -12,5 +12,8 @@ export const useCotizaciones = (idSolicitud: number) => {
       return response.data
     },
     enabled: !!idSolicitud,
+    // La data vive poco en pantalla y las mutaciones invalidan explícitamente
+    // ['cotizaciones', idSolicitud]; 30s evita el refetch al remontar el tab.
+    staleTime: 30_000,
   })
 }

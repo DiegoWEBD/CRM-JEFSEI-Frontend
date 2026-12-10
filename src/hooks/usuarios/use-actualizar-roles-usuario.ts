@@ -5,15 +5,21 @@ import { toast } from 'sonner'
 type ActualizarRolesUsuarioParams = {
 	rut: string
 	codigoRoles: string[]
+	contrasenaReautenticacion: string
 }
 
 export const useActualizarRolesUsuario = () => {
 	const queryClient = useQueryClient()
 
 	return useMutation({
-		mutationFn: async ({ rut, codigoRoles }: ActualizarRolesUsuarioParams) => {
+		mutationFn: async ({
+			rut,
+			codigoRoles,
+			contrasenaReautenticacion,
+		}: ActualizarRolesUsuarioParams) => {
 			await axios.put(`/api/usuarios/${rut}/roles`, {
 				codigo_roles: codigoRoles,
+				contrasena_reautenticacion: contrasenaReautenticacion,
 			})
 		},
 		onSuccess: () => {

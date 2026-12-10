@@ -26,5 +26,6 @@ export default class SolicitudCotizacion {
     public actividades?: ActividadAccidentesPersonales[],
     public actividad_del_condominio?: string,
     public limite?: number,
+    public estudio_disponible?: boolean,
   ) {}
 }

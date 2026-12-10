@@ -11,6 +11,7 @@ import {
 	esErrorSesionExpirada,
 	esErrorSinPermisos,
 	marcarErrorCambioPasswordRequerido,
+	mensajeDeErrorServidor,
 	marcarErrorSesionExpirada,
 	marcarErrorSinPermisos,
 	UnauthorizedError,
@@ -173,5 +174,40 @@ describe('esErrorRedireccion', () => {
 		expect(esErrorRedireccion(errorDeBackend(401))).toBe(false)
 		expect(esErrorRedireccion(null)).toBe(false)
 		expect(esErrorRedireccion(undefined)).toBe(false)
+	})
+})
+
+describe('mensajeDeErrorServidor', () => {
+	it('devuelve el mensaje que el backend envía en `error`', () => {
+		expect(
+			mensajeDeErrorServidor(
+				errorDeBackend(401, { error: 'Contraseña de reautenticación incorrecta' }),
+			),
+		).toBe('Contraseña de reautenticación incorrecta')
+	})
+
+	it('acepta `detail` y `message` como cuerpo del error', () => {
+		expect(mensajeDeErrorServidor(errorDeBackend(403, { detail: 'Reautenticación requerida' }))).toBe(
+			'Reautenticación requerida',
+		)
+		expect(mensajeDeErrorServidor(errorDeBackend(500, { message: 'falló algo' }))).toBe(
+			'falló algo',
+		)
+	})
+
+	it('prefiere `error` sobre `detail` y `message`', () => {
+		expect(
+			mensajeDeErrorServidor(
+				errorDeBackend(400, { error: 'principal', detail: 'secundario', message: 'tercero' }),
+			),
+		).toBe('principal')
+	})
+
+	it('devuelve null sin respuesta, sin mensaje o con mensaje vacío', () => {
+		expect(mensajeDeErrorServidor(new Error('boom'))).toBeNull()
+		expect(mensajeDeErrorServidor(errorDeBackend(500, {}))).toBeNull()
+		expect(mensajeDeErrorServidor(errorDeBackend(500, { error: '   ' }))).toBeNull()
+		expect(mensajeDeErrorServidor(errorDeBackend(500, { error: 42 }))).toBeNull()
+		expect(mensajeDeErrorServidor(null)).toBeNull()
 	})
 })

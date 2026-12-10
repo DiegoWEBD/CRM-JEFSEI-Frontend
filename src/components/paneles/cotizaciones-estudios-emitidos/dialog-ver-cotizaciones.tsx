@@ -24,6 +24,7 @@ import { useCotizaciones } from '@/hooks/cotizaciones/use-cotizaciones'
 import { ESTADO_COTIZACION_VARIANT, ESTADO_COTIZACION_LABELS } from '@/lib/badge-variants'
 import { formatUF } from '@/lib/uf'
 import { formatearFecha } from '@/utils/formatear-fecha'
+import { descargarArchivoCotizacion } from '@/utils/descargar-archivo-cotizacion'
 import { Download } from 'lucide-react'
 
 function FilaResumen({
@@ -41,22 +42,6 @@ function FilaResumen({
 			<dd className='mt-0.5 text-sm text-foreground'>{children}</dd>
 		</div>
 	)
-}
-
-function descargarPDF(base64: string, nombreArchivo: string) {
-	const byteCharacters = atob(base64)
-	const byteNumbers = new Array(byteCharacters.length)
-	for (let i = 0; i < byteCharacters.length; i++) {
-		byteNumbers[i] = byteCharacters.charCodeAt(i)
-	}
-	const byteArray = new Uint8Array(byteNumbers)
-	const blob = new Blob([byteArray], { type: 'application/pdf' })
-	const url = URL.createObjectURL(blob)
-	const a = document.createElement('a')
-	a.href = url
-	a.download = nombreArchivo
-	a.click()
-	URL.revokeObjectURL(url)
 }
 
 type DialogVerCotizacionesProps = {
@@ -194,8 +179,7 @@ export default function DialogVerCotizaciones({
 														: '—'}
 												</p>
 											</div>
-											{cotizacion.nombre_archivo &&
-												cotizacion.archivo_base64 && (
+											{cotizacion.nombre_archivo && (
 													<div className='col-span-2 mt-1'>
 														<Button
 															type='button'
@@ -203,9 +187,9 @@ export default function DialogVerCotizaciones({
 															size='sm'
 															className='h-7 w-full text-xs'
 															onClick={() =>
-																descargarPDF(
-																	cotizacion.archivo_base64!,
-																	cotizacion.nombre_archivo!,
+																descargarArchivoCotizacion(
+																	fila.id,
+																	cotizacion.id,
 																)
 															}
 														>
@@ -319,22 +303,21 @@ export default function DialogVerCotizaciones({
 													)}
 												</TableCell>
 												<TableCell className='py-2'>
-													{cotizacion.nombre_archivo &&
-														cotizacion.archivo_base64 && (
-															<button
-																type='button'
-																className='text-muted-foreground hover:text-foreground'
-																title='Descargar PDF'
-																onClick={() =>
-																	descargarPDF(
-																		cotizacion.archivo_base64!,
-																		cotizacion.nombre_archivo!,
-																	)
-																}
-															>
-																<Download className='h-3.5 w-3.5' />
-															</button>
-														)}
+													{cotizacion.nombre_archivo && (
+														<button
+															type='button'
+															className='text-muted-foreground hover:text-foreground'
+															title='Descargar PDF'
+															onClick={() =>
+																descargarArchivoCotizacion(
+																	fila.id,
+																	cotizacion.id,
+																)
+															}
+														>
+															<Download className='h-3.5 w-3.5' />
+														</button>
+													)}
 												</TableCell>
 											</TableRow>
 										)
