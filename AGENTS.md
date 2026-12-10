@@ -6,6 +6,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Current Summary
 
+**Fix doble fetching inicial en `/sesiones`: DONE**
+
+- **Problema**: el prefetch SSR (`panel-inner.tsx`) y el hook `useSesiones` compartían la queryKey `['sesiones', '', null, 'activas', 1, 15]`, pero el `useQuery` no tenía `staleTime` (0 → la data hidratada se considera obsoleta al montar y React Query refetcheaba): 2 consultas de sesiones en la carga inicial (SSR + refetch del cliente).
+- **Fix** (mismo patrón que `/personal`): nuevo `src/hooks/sesiones/query-key-sesiones.ts` (fuente única: `TAMANO_PAGINA=15`, `ESTADO_SESION_INICIAL='activas'`, `filtrosIniciales()` y `queryKeySesiones`); `use-sesiones.ts` arma la queryKey con ese helper (firma pública intacta; único call site: `sesiones-client.tsx`) + `staleTime: 30_000`, conservando `placeholderData: keepPreviousData`; `panel-inner.tsx` prefetch con `queryKeySesiones(filtrosIniciales())`; `sesiones-client.tsx` inicializa el tab con `ESTADO_SESION_INICIAL`. Las mutaciones siguen invalidando `['sesiones']` por prefijo.
+- **Ojo (tests)**: `FiltroUsuario` (filtro de usuario de `filtros-sesiones.tsx`) consulta `/api/usuarios?pagina=1&tamano_pagina=100` al montar —legítimo y una sola vez—, así que las aserciones de red del panel deben acotarse a las llamadas de `/api/sesiones` (helper `llamadasSesiones()` en el test).
+- **Tests**: `src/hooks/sesiones/__tests__/query-key-sesiones.test.ts`, `use-sesiones.test.tsx` (round-trip `dehydrate`/`hydrate` del SSR → sin fetch al montar; query params del BFF; filtros vacíos omitidos) y `src/app/sesiones/__tests__/sesiones-client-hidratacion.test.tsx` (montar el `SesionesClient` real con caché hidratada → 0 fetchs del listado —regresión del bug—; cambiar de tab y buscar → exactamente 1 fetch cada uno; Radix Tabs requiere `userEvent.click`, no `fireEvent`). Suite 669 en verde + `typecheck`/`lint`/`build` OK.
+
 **Fix doble fetching inicial en `/personal`: DONE**
 
 - **Problema**: el prefetch SSR (`panel-inner.tsx`) y el hook `useUsuarios` compartían la queryKey `['usuarios', undefined, 1, 7]`, pero el `useQuery` no tenía `staleTime` (0 → la data hidratada se considera obsoleta al montar y React Query refetcheaba): 2 consultas de usuarios en la carga inicial (SSR + refetch del cliente).

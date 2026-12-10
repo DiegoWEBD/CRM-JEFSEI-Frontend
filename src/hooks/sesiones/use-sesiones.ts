@@ -1,39 +1,41 @@
 import { ObtenerSesionesResponse } from '@/aplicacion/sesiones/dtos/obtener-sesiones-response'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import axios from 'axios'
+import {
+	queryKeySesiones,
+	TAMANO_PAGINA,
+	type FiltrosSesiones,
+} from './query-key-sesiones'
 
-type UseSesionesParams = {
-	textoBusqueda: string
-	rutUsuario: string | null
-	estado: string | null
-	pagina: number
+type UseSesionesParams = Omit<FiltrosSesiones, 'tamanoPagina'> & {
 	tamanoPagina?: number
 }
 
 /**
  * Listado paginado de sesiones para el panel de administración.
  *
- * La queryKey debe calzar exactamente con el prefetch del servidor
- * (`panel-inner.tsx`): mismo orden, mismos tipos y mismos valores
- * (`''` no `undefined`, `null` no `'null'`), o la hidratación no se
- * aprovecharía y se dispararía un segundo fetch.
+ * La queryKey se construye con `queryKeySesiones` —la misma que usa el prefetch
+ * SSR (`panel-inner.tsx`)—: sus valores deben calzar exactamente (orden, tipos
+ * y valores) o la hidratación no se aprovecharía y se dispararía un segundo
+ * fetch.
  */
 export const useSesiones = ({
 	textoBusqueda,
 	rutUsuario,
 	estado,
 	pagina,
-	tamanoPagina = 15,
+	tamanoPagina = TAMANO_PAGINA,
 }: UseSesionesParams) => {
+	const filtros: FiltrosSesiones = {
+		textoBusqueda,
+		rutUsuario,
+		estado,
+		pagina,
+		tamanoPagina,
+	}
+
 	return useQuery<ObtenerSesionesResponse>({
-		queryKey: [
-			'sesiones',
-			textoBusqueda,
-			rutUsuario,
-			estado,
-			pagina,
-			tamanoPagina,
-		],
+		queryKey: queryKeySesiones(filtros),
 		queryFn: async () => {
 			const params = new URLSearchParams()
 			if (textoBusqueda) params.set('texto_busqueda', textoBusqueda)
@@ -48,5 +50,10 @@ export const useSesiones = ({
 			return response.data
 		},
 		placeholderData: keepPreviousData,
+		// Los datos del prefetch SSR deben sobrevivir el montaje sin un segundo
+		// fetch: con staleTime 0 la query hidratada se considera obsoleta al
+		// instante y se volvería a consultar. Las invalidaciones por mutaciones
+		// siguen forzando el refetch.
+		staleTime: 30_000,
 	})
 }
