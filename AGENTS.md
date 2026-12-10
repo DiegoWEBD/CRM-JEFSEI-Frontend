@@ -6,6 +6,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 ## Current Summary
 
+**Fix doble fetching inicial en `/personal`: DONE**
+
+- **Problema**: el prefetch SSR (`panel-inner.tsx`) y el hook `useUsuarios` compartían la queryKey `['usuarios', undefined, 1, 7]`, pero el `useQuery` no tenía `staleTime` (0 → la data hidratada se considera obsoleta al montar y React Query refetcheaba): 2 consultas de usuarios en la carga inicial (SSR + refetch del cliente).
+- **Fix** (patrón de `auditoria`/`cotizaciones-estudios`): nuevo `src/hooks/usuarios/query-key-usuarios.ts` (fuente única: `TAMANO_PAGINA=7`, `filtrosIniciales()` con `textoBusqueda: ''` y `queryKeyUsuarios`, JSON-safe sin `undefined`); `use-usuarios.ts` arma la queryKey con ese helper (misma firma plana `texto_busqueda/pagina/tamano_pagina/enabled`; los 6 call sites intactos) + `staleTime: 30_000`; `panel-inner.tsx` prefetch con `queryKeyUsuarios(filtrosIniciales())`; `personal-client.tsx` importa `TAMANO_PAGINA` del helper (se eliminó la constante local). Las mutaciones siguen invalidando `['usuarios']` por prefijo y fuerzan refetch.
+- **Tests**: `src/hooks/usuarios/__tests__/query-key-usuarios.test.ts`, `use-usuarios.test.tsx` (round-trip `dehydrate`/`hydrate` del SSR → sin fetch al montar; query params del BFF; `enabled: false`) y `src/app/personal/__tests__/personal-client-hidratacion.test.tsx` (montar el `PersonalClient` real con caché hidratada → 0 fetchs —regresión del bug—; buscar → exactamente 1 fetch con `texto_busqueda=`). Suite 659 en verde + `typecheck`/`lint`/`build` OK.
+
 **Fix doble fetching inicial en `/auditoria`: DONE**
 
 - **Problema**: la carga inicial disparaba 2 `GET /auditoria`: el prefetch SSR consultaba `categoria='AUTENTICACION'` pero el cliente arranca en el tab "TODAS" (`categoria: null`), así que `esConsultaInicial` era false, el `initialData` se descartaba y React Query consultaba de nuevo (con un dataset distinto; el fetch SSR se desperdiciaba siempre). Además el `useQuery` no tenía `staleTime` (0 → la data hidratada se considera obsoleta al montar y se refetchea aunque las claves calzen).

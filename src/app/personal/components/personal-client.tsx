@@ -34,6 +34,7 @@ import { useUserSession } from '@/hooks/auth/use-user-session'
 import { useObtenerRoles } from '@/hooks/roles/use-obtener-roles'
 import { useSucursales } from '@/hooks/sucursales/use-sucursales'
 import { useDebounce } from '@/hooks/use-debounce'
+import { TAMANO_PAGINA } from '@/hooks/usuarios/query-key-usuarios'
 import { useActualizarUsuario } from '@/hooks/usuarios/use-actualizar-usuario'
 import { useEliminarUsuario } from '@/hooks/usuarios/use-eliminar-usuario'
 import { useForzarCambioPassword } from '@/hooks/usuarios/use-forzar-cambio-password'
@@ -167,8 +168,6 @@ function CardUsuario({
 		</Card>
 	)
 }
-
-const TAMANO_PAGINA = 7
 
 export default function PersonalClient() {
 	const [pagina, setPagina] = useState(1)
