@@ -100,6 +100,24 @@ export function esErrorSesionExpirada(error: unknown): boolean {
 }
 
 /**
+ * Mensaje que el backend envía en el cuerpo de un error HTTP (`error`, `detail`
+ * o `message`), tal cual lo devolvió el servidor — p. ej. "Contraseña de
+ * reautenticación incorrecta". Devuelve `null` si la respuesta no trae ninguno.
+ */
+export function mensajeDeErrorServidor(error: unknown): string | null {
+	const data = (
+		error as {
+			response?: {
+				data?: { error?: unknown; detail?: unknown; message?: unknown }
+			}
+		}
+	)?.response?.data
+	const mensaje = data?.error ?? data?.detail ?? data?.message
+	if (typeof mensaje === 'string' && mensaje.trim() !== '') return mensaje
+	return null
+}
+
+/**
  * Detecta el error que lanza `redirect()` de Next (`NEXT_REDIRECT`): no es un
  * error de la aplicación sino un redirect en curso. Los `catch` intermedios de
  * los use cases deben relanzarlo; si lo tragan, el redirect se pierde y la
