@@ -12,5 +12,8 @@ export const useListarEstudiosComerciales = (solicitudId: number) => {
       return response.data
     },
     enabled: !!solicitudId,
+    // Evita el refetch al remontar el tab "Estudio"; las subidas invalidan
+    // ['estudios-comerciales'] y refrescan al instante.
+    staleTime: 30_000,
   })
 }
