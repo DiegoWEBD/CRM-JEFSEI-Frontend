@@ -6,6 +6,7 @@ import { Button } from '@/components/button'
 import PermissionGuard from '@/components/layouts/guards/permission-guard'
 import { Skeleton } from '@/components/skeleton'
 import type Cotizacion from '@/dominio/cotizacion/cotizacion'
+import { ETIQUETAS_COBERTURA } from '@/dominio/cotizacion/cotizacion'
 import type SolicitudCotizacion from '@/dominio/solicitud-cotizacion/solicitud-cotizacion'
 import { useUserSession } from '@/hooks/auth/use-user-session'
 import { useCotizaciones } from '@/hooks/cotizaciones/use-cotizaciones'
@@ -160,36 +161,6 @@ export default function TabCotizaciones({
 										Monto: {formatUF(cotizacion.monto_total_asegurado)}
 									</span>
 									<span>
-										Prima afecta:{' '}
-										{cotizacion.prima_afecta
-											? formatUF(cotizacion.prima_afecta)
-											: '—'}
-									</span>
-									<span>
-										Prima excenta:{' '}
-										{cotizacion.prima_excenta
-											? formatUF(cotizacion.prima_excenta)
-											: '—'}
-									</span>
-									<span>
-										Prima neta:{' '}
-										{cotizacion.prima_neta
-											? formatUF(cotizacion.prima_neta)
-											: '—'}
-									</span>
-									<span>
-										Prima IVA:{' '}
-										{cotizacion.prima_iva
-											? formatUF(cotizacion.prima_iva)
-											: '—'}
-									</span>
-									<span>
-										Prima bruta:{' '}
-										{cotizacion.prima_bruta
-											? formatUF(cotizacion.prima_bruta)
-											: '—'}
-									</span>
-									<span>
 										Emisión:{' '}
 										{formatearFecha(
 											new Date(cotizacion.fecha_emision),
@@ -203,6 +174,25 @@ export default function TabCotizaciones({
 											'dd-MM-yyyy',
 										)}
 									</span>
+								</div>
+								<div className='mt-2 space-y-1.5'>
+									{(cotizacion.opciones ?? []).map(opcion => (
+										<div
+											key={opcion.tipo_cobertura}
+											className='rounded border border-border/60 bg-muted/20 px-2 py-1.5'
+										>
+											<p className='mb-1 font-medium text-foreground'>
+												{ETIQUETAS_COBERTURA[opcion.tipo_cobertura] ?? opcion.tipo_cobertura}
+											</p>
+											<div className='grid grid-cols-2 gap-x-3 gap-y-1 text-muted-foreground sm:grid-cols-5'>
+												<span>Prima afecta: {opcion.prima_afecta ? formatUF(opcion.prima_afecta) : '—'}</span>
+												<span>Prima excenta: {opcion.prima_excenta ? formatUF(opcion.prima_excenta) : '—'}</span>
+												<span>Prima neta: {opcion.prima_neta ? formatUF(opcion.prima_neta) : '—'}</span>
+												<span>IVA: {opcion.prima_iva ? formatUF(opcion.prima_iva) : '—'}</span>
+												<span>Prima bruta: {opcion.prima_bruta ? formatUF(opcion.prima_bruta) : '—'}</span>
+											</div>
+										</div>
+									))}
 								</div>
 								{cotizacion.nombre_archivo && (
 									<Button
@@ -231,6 +221,7 @@ export default function TabCotizaciones({
 			<DialogRegistrarCotizacion
 				solicitudId={solicitud.id}
 				idProspecto={idProspecto}
+				tipoSolicitud={solicitud.tipo}
 				open={openRegistrarCotizacion}
 				onOpenChange={setOpenRegistrarCotizacion}
 			/>
@@ -249,6 +240,7 @@ export default function TabCotizaciones({
 				<DialogEditarCotizacion
 					solicitudId={solicitud.id}
 					idProspecto={idProspecto}
+					tipoSolicitud={solicitud.tipo}
 					cotizacion={cotizacionAEditar}
 					open={cotizacionAEditar !== null}
 					onOpenChange={o => {

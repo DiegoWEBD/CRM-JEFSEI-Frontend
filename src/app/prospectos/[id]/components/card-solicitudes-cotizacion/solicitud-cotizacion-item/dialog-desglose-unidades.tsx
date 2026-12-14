@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/input'
 import { Label } from '@/components/label'
 import type Cotizacion from '@/dominio/cotizacion/cotizacion'
+import { ETIQUETAS_COBERTURA } from '@/dominio/cotizacion/cotizacion'
 import { useGenerarDesgloseUnidades } from '@/hooks/estudio-comercial/use-generar-desglose-unidades'
 import { useUfValue } from '@/hooks/uf/use-uf-value'
 import { formatUF } from '@/lib/uf'
@@ -164,9 +165,15 @@ export default function DialogDesgloseUnidades({
 										</p>
 										<p className='text-muted-foreground'>
 											Monto asegurado: {formatUF(cotizacion.monto_total_asegurado)}
-											{' · '}
-											Prima bruta: {formatUF(cotizacion.prima_bruta)}
 										</p>
+										<div className='space-y-0.5 text-muted-foreground'>
+											{(cotizacion.opciones ?? []).map(opcion => (
+												<p key={opcion.tipo_cobertura}>
+													{ETIQUETAS_COBERTURA[opcion.tipo_cobertura] ?? opcion.tipo_cobertura}:{' '}
+													Prima bruta {formatUF(opcion.prima_bruta)}
+												</p>
+											))}
+										</div>
 									</div>
 								</label>
 							)

@@ -45,8 +45,9 @@ function fila(
 			{
 				id: id * 10,
 				company: 'Company',
-				prima_neta: 10,
-				prima_bruta: 11.9,
+				opciones: [
+					{ tipo_cobertura: 'incendio_sismo', prima_neta: 10, prima_bruta: 11.9 },
+				],
 				fecha_vencimiento: '2026-12-01T00:00:00',
 				estado: 'VIGENTE',
 			},
