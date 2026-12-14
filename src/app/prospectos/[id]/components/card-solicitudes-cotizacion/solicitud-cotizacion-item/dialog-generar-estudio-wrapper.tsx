@@ -44,6 +44,7 @@ export default function DialogGenerarEstudioWrapper({
 		vencimiento_mas_proximo: null,
 		estado: null,
 		cotizaciones: [],
+		tipo: solicitud.tipo,
 	}
 
 	return (

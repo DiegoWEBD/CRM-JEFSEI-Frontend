@@ -23,6 +23,7 @@ import { Label } from '@/components/label'
 import { ScrollArea } from '@/components/scroll-area'
 import { useCotizaciones } from '@/hooks/cotizaciones/use-cotizaciones'
 import { useArmarEstudioComercial } from '@/hooks/estudio-comercial/use-armar-estudio-comercial'
+import { useArmarEstudioUnidades } from '@/hooks/estudio-comercial/use-armar-estudio-unidades'
 import { useUfValue } from '@/hooks/uf/use-uf-value'
 import { cn } from '@/lib/utils'
 import {
@@ -71,6 +72,7 @@ interface FormValues {
 	valorUf: string
 	montoAseguradoActual: string
 	conMontoSugerido: string
+	corredora: string
 }
 
 export default function DialogGenerarEstudio({
@@ -80,7 +82,10 @@ export default function DialogGenerarEstudio({
 	configuracionEstudio,
 }: DialogGenerarEstudioProps) {
 	const { data: cotizaciones } = useCotizaciones(fila.id)
-	const armarMutation = useArmarEstudioComercial()
+	const armarMutationComercial = useArmarEstudioComercial()
+	const armarMutationUnidades = useArmarEstudioUnidades()
+	const esUnidades = fila.tipo === 'unidades'
+	const armarMutation = esUnidades ? armarMutationUnidades : armarMutationComercial
 
 	const opciones = useMemo(() => cotizaciones ?? [], [cotizaciones])
 
@@ -93,6 +98,7 @@ export default function DialogGenerarEstudio({
 		observaciones: Yup.string(),
 		infraseguro1: Yup.string(),
 		infraseguro2: Yup.string(),
+		corredora: Yup.string(),
 		cuotas: Yup.number()
 			.typeError('Debe ser un número')
 			.min(1, 'Mínimo 1')
@@ -110,6 +116,7 @@ export default function DialogGenerarEstudio({
 	const formik = useFormik<FormValues>({
 		initialValues: {
 			observaciones: '',
+			corredora: '',
 			infraseguro1:
 				configuracionEstudio?.infraseguro_primer_ejemplo != null
 					? String(
@@ -140,34 +147,42 @@ export default function DialogGenerarEstudio({
 		onSubmit: async values => {
 			if (idsSeleccionados.length === 0) return
 
-			const response = await armarMutation.mutateAsync({
-				id_proceso_comercial: fila.id_proceso_comercial,
-				monto_asegurado_actual: values.montoAseguradoActual
-					? Number(values.montoAseguradoActual)
-					: null,
-				con_monto_sugerido: values.conMontoSugerido === 'true',
-				infraseguro_primer_ejemplo:
-					values.infraseguro1 && values.infraseguro1 !== 'no'
-						? Number(values.infraseguro1) / 100
-						: null,
-				infraseguro_segundo_ejemplo:
-					values.infraseguro2 && values.infraseguro2 !== 'no'
-						? Number(values.infraseguro2) / 100
-						: null,
-				cantidad_cuotas: Number(values.cuotas),
-				ids_cotizacion: idsSeleccionados,
-				valor_uf: Number(values.valorUf),
-				secciones:
-					secciones.length > 0
-						? secciones.map(s => ({
-								titulo: s.titulo,
-								monto_asegurado: Number(s.montoAsegurado),
-								numero_propietarios: s.numeroPropietarios
-									? Number(s.numeroPropietarios)
-									: null,
-							}))
-						: null,
-			})
+			const response = esUnidades
+				? await armarMutationUnidades.mutateAsync({
+						id_proceso_comercial: fila.id_proceso_comercial,
+						ids_cotizacion: idsSeleccionados,
+						cantidad_cuotas: Number(values.cuotas),
+						valor_uf: Number(values.valorUf),
+						corredora: values.corredora,
+					})
+				: await armarMutationComercial.mutateAsync({
+						id_proceso_comercial: fila.id_proceso_comercial,
+						monto_asegurado_actual: values.montoAseguradoActual
+							? Number(values.montoAseguradoActual)
+							: null,
+						con_monto_sugerido: values.conMontoSugerido === 'true',
+						infraseguro_primer_ejemplo:
+							values.infraseguro1 && values.infraseguro1 !== 'no'
+								? Number(values.infraseguro1) / 100
+								: null,
+						infraseguro_segundo_ejemplo:
+							values.infraseguro2 && values.infraseguro2 !== 'no'
+								? Number(values.infraseguro2) / 100
+								: null,
+						cantidad_cuotas: Number(values.cuotas),
+						ids_cotizacion: idsSeleccionados,
+						valor_uf: Number(values.valorUf),
+						secciones:
+							secciones.length > 0
+								? secciones.map(s => ({
+										titulo: s.titulo,
+										monto_asegurado: Number(s.montoAsegurado),
+										numero_propietarios: s.numeroPropietarios
+											? Number(s.numeroPropietarios)
+											: null,
+									}))
+								: null,
+					})
 
 			if (response.archivo_base64) {
 				const byteChars = atob(response.archivo_base64)
@@ -215,6 +230,7 @@ export default function DialogGenerarEstudio({
 		formik.resetForm({
 			values: {
 				observaciones: '',
+				corredora: '',
 				infraseguro1: 'no',
 				infraseguro2: 'no',
 				cuotas: '',
@@ -332,8 +348,22 @@ export default function DialogGenerarEstudio({
 								<p className='text-xs font-medium uppercase tracking-wide text-muted-foreground'>
 									Configuración del estudio
 								</p>
+								{esUnidades && (
+									<Campo label='Corredora'>
+										<Input
+											value={formik.values.corredora}
+											onChange={e =>
+												formik.setFieldValue('corredora', e.target.value)
+											}
+											placeholder='Nombre de la corredora'
+											className='h-9 text-sm shadow-none'
+										/>
+									</Campo>
+								)}
 								<div className='grid gap-3 sm:grid-cols-3'>
-									<Campo label='Infraseguro ej. 1 (opcional)'>
+									{!esUnidades && (
+										<>
+										<Campo label='Infraseguro ej. 1 (opcional)'>
 										<Select
 											value={formik.values.infraseguro1}
 											onValueChange={v =>
@@ -397,6 +427,8 @@ export default function DialogGenerarEstudio({
 											</SelectContent>
 										</Select>
 									</Campo>
+									</>
+									)}
 									<Campo label='Cant. cuotas'>
 										<Select
 											value={formik.values.cuotas}
@@ -466,33 +498,38 @@ export default function DialogGenerarEstudio({
 									)}
 								</Campo>
 
-								<Campo label='Monto asegurado actual (UF)'>
-									<Input
-										type='number'
-										step='0.01'
-										min='0'
-										className='h-9 w-full text-sm shadow-none'
-										name='montoAseguradoActual'
-										value={formik.values.montoAseguradoActual}
-										onChange={formik.handleChange}
-										onBlur={formik.handleBlur}
-										placeholder='Opcional'
-									/>
-								</Campo>
+								{!esUnidades && (
+									<Campo label='Monto asegurado actual (UF)'>
+										<Input
+											type='number'
+											step='0.01'
+											min='0'
+											className='h-9 w-full text-sm shadow-none'
+											name='montoAseguradoActual'
+											value={formik.values.montoAseguradoActual}
+											onChange={formik.handleChange}
+											onBlur={formik.handleBlur}
+											placeholder='Opcional'
+										/>
+									</Campo>
+								)}
 
-								<label className='flex items-center gap-2 rounded-md border border-border/70 bg-card px-3 py-2 text-xs'>
-									<Checkbox
-										checked={formik.values.conMontoSugerido === 'true'}
-										onCheckedChange={checked =>
-											formik.setFieldValue(
-												'conMontoSugerido',
-												checked ? 'true' : 'false',
-											)
-										}
-									/>
-									<span>Usar monto sugerido</span>
-								</label>
+								{!esUnidades && (
+									<label className='flex items-center gap-2 rounded-md border border-border/70 bg-card px-3 py-2 text-xs'>
+										<Checkbox
+											checked={formik.values.conMontoSugerido === 'true'}
+											onCheckedChange={checked =>
+												formik.setFieldValue(
+													'conMontoSugerido',
+													checked ? 'true' : 'false',
+												)
+											}
+										/>
+										<span>Usar monto sugerido</span>
+									</label>
+								)}
 
+								{!esUnidades && (
 								<div className='space-y-2'>
 									<p className='text-xs font-medium text-foreground'>
 										Secciones
@@ -593,6 +630,7 @@ export default function DialogGenerarEstudio({
 										Agregar sección
 									</Button>
 								</div>
+								)}
 							</div>
 						</div>
 					</ScrollArea>

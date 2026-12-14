@@ -18,4 +18,7 @@ export interface PanelEstudioFila {
 	id_estudio: number | null
 	/** Resumen de las cotizaciones de la solicitud, ya incluido por el backend. */
 	cotizaciones: CotizacionResumen[]
+	/** Tipo de solicitud ('unidades', 'espacios_comunes', ...). Solo lo setea el
+	 * wrapper del diálogo; el panel no lo trae. */
+	tipo?: string
 }
