@@ -3,5 +3,4 @@ export interface ArmarEstudioUnidadesRequest {
 	ids_cotizacion: number[]
 	cantidad_cuotas: number
 	valor_uf: number
-	corredora: string
 }

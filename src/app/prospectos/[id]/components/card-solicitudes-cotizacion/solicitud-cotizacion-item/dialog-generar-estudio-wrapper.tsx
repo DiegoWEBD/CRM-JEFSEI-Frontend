@@ -4,6 +4,7 @@ import { PanelEstudioFila } from '@/aplicacion/cotizaciones-estudios/dto/panel-e
 import DialogGenerarEstudio, {
 	type ConfiguracionEstudio,
 } from '@/components/paneles/cotizaciones-estudios-emitidos/dialog-generar-estudio'
+import DialogGenerarEstudioUnidades from '@/components/paneles/cotizaciones-estudios-emitidos/dialog-generar-estudio-unidades'
 import type SolicitudCotizacion from '@/dominio/solicitud-cotizacion/solicitud-cotizacion'
 
 type DialogGenerarEstudioWrapperProps = {
@@ -45,6 +46,16 @@ export default function DialogGenerarEstudioWrapper({
 		estado: null,
 		cotizaciones: [],
 		tipo: solicitud.tipo,
+	}
+
+	if (solicitud.tipo === 'unidades') {
+		return (
+			<DialogGenerarEstudioUnidades
+				fila={fila}
+				open={open}
+				onOpenChange={onOpenChange}
+			/>
+		)
 	}
 
 	return (
