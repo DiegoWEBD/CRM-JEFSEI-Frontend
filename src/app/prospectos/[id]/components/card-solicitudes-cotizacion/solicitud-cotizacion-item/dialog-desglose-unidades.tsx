@@ -48,15 +48,17 @@ export default function DialogDesgloseUnidades({
 		)
 	}
 
-	const manejarUf = () => {
-		fetchUf().then(valor => {
-			if (valor != null) setValorUf(String(valor))
+	const manejarUf = (soloSiVacio = false) => {
+		void fetchUf().then(valor => {
+			if (valor == null) return
+			setValorUf(actual => (soloSiVacio && actual ? actual : String(valor)))
 		})
 	}
 
+	// Al abrir, obtiene la UF del día solo si el campo está vacío.
 	useEffect(() => {
-		if (open && !valorUf) manejarUf()
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		if (open && !valorUf) manejarUf(true)
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
 	}, [open])
 
 	const handleOpenChange = (next: boolean) => {
@@ -124,7 +126,7 @@ export default function DialogDesgloseUnidades({
 									variant='outline'
 									size='sm'
 									className='h-8 px-2 shadow-none'
-									onClick={manejarUf}
+									onClick={() => manejarUf()}
 									disabled={cargandoUf}
 									title='Obtener valor UF del indicador'
 								>

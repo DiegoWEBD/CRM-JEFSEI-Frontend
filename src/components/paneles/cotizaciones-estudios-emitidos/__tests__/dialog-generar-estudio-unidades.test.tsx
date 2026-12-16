@@ -115,15 +115,36 @@ describe('DialogGenerarEstudioUnidades', () => {
 		).toBeDisabled()
 	})
 
+	it('al abrir obtiene la UF automáticamente y llena el campo si está vacío', async () => {
+		renderDialog()
+
+		await waitFor(() => {
+			expect(fetchUfMock).toHaveBeenCalledTimes(1)
+		})
+		expect(screen.getByPlaceholderText('Ej: 39.000')).toHaveValue(39000)
+	})
+
+	it('no consulta la UF cuando el diálogo está cerrado', () => {
+		render(
+			<DialogGenerarEstudioUnidades
+				fila={fila()}
+				open={false}
+				onOpenChange={vi.fn()}
+			/>,
+		)
+		expect(fetchUfMock).not.toHaveBeenCalled()
+	})
+
 	it('llama al endpoint de unidades con el body correcto', async () => {
 		const user = userEvent.setup()
 		renderDialog()
 
+		// La UF se obtiene automáticamente al abrir.
+		await waitFor(() => {
+			expect(screen.getByPlaceholderText('Ej: 39.000')).toHaveValue(39000)
+		})
+
 		await user.click(screen.getByText('Company Uno'))
-		await user.type(
-			screen.getByPlaceholderText('Ej: 39.000'),
-			'39000',
-		)
 		await user.click(screen.getByRole('button', { name: 'Guardar estudio' }))
 
 		await waitFor(() => {
@@ -140,11 +161,15 @@ describe('DialogGenerarEstudioUnidades', () => {
 		const user = userEvent.setup()
 		renderDialog()
 
+		await waitFor(() => {
+			expect(fetchUfMock).toHaveBeenCalledTimes(1)
+		})
+
 		const botones = screen.getAllByRole('button')
 		await user.click(botones[0])
 
 		await waitFor(() => {
-			expect(fetchUfMock).toHaveBeenCalled()
+			expect(fetchUfMock).toHaveBeenCalledTimes(2)
 		})
 	})
 })

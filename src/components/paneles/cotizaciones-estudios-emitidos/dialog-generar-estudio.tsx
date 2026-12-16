@@ -31,7 +31,7 @@ import {
 } from '@/lib/badge-variants'
 import { useFormik } from 'formik'
 import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Yup from 'yup'
 
 function formatFecha(iso: string) {
@@ -127,7 +127,7 @@ export default function DialogGenerarEstudio({
 						)
 					: 'no',
 			cuotas: String(configuracionEstudio?.cantidad_cuotas ?? 11),
-			valorUf: '38000',
+			valorUf: '',
 			montoAseguradoActual:
 				configuracionEstudio?.monto_asegurado_actual != null
 					? String(configuracionEstudio.monto_asegurado_actual)
@@ -188,16 +188,29 @@ export default function DialogGenerarEstudio({
 		},
 	})
 
-	const manejarUf = () => {
-		fetchUf().then(v => {
-			if (v != null) formik.setFieldValue('valorUf', String(v))
+	const valorUfRef = useRef(formik.values.valorUf)
+	useEffect(() => {
+		valorUfRef.current = formik.values.valorUf
+	}, [formik.values.valorUf])
+
+	const manejarUf = (soloSiVacio = false) => {
+		void fetchUf().then(v => {
+			if (v == null) return
+			if (soloSiVacio && valorUfRef.current) return
+			formik.setFieldValue('valorUf', String(v))
 		})
 	}
 
+	// Al abrir el diálogo, obtiene la UF del día solo si el campo está vacío.
+	useEffect(() => {
+		if (open && !formik.values.valorUf) {
+			manejarUf(true)
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
+	}, [open])
+
 	const handleOpenChange = (next: boolean) => {
-		if (next) {
-			manejarUf()
-		} else {
+		if (!next) {
 			formik.resetForm()
 			setIdsSeleccionados([])
 			setSecciones([])
@@ -451,7 +464,7 @@ export default function DialogGenerarEstudio({
 											variant='outline'
 											size='sm'
 											className='h-8 shrink-0'
-											onClick={manejarUf}
+											onClick={() => manejarUf()}
 											disabled={cargandoUf}
 										>
 											<RefreshCw
