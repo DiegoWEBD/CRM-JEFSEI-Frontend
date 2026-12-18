@@ -9,16 +9,14 @@ const COTIZACIONES: CotizacionResumen[] = [
 	{
 		id: 12,
 		company: 'Company Dos',
-		prima_neta: 20,
-		prima_bruta: 23.8,
+		opciones: [{ tipo_cobertura: 'incendio_sismo', prima_neta: 20, prima_bruta: 23.8 }],
 		fecha_vencimiento: '2100-01-10T00:00:00',
 		estado: 'VIGENTE',
 	},
 	{
 		id: 11,
 		company: 'Company Uno',
-		prima_neta: 10,
-		prima_bruta: 11.9,
+		opciones: [{ tipo_cobertura: 'incendio_sismo', prima_neta: 10, prima_bruta: 11.9 }],
 		fecha_vencimiento: '2100-01-05T00:00:00',
 		estado: 'POR_VENCER',
 	},

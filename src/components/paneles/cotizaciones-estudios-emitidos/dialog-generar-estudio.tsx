@@ -31,7 +31,7 @@ import {
 } from '@/lib/badge-variants'
 import { useFormik } from 'formik'
 import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Yup from 'yup'
 
 function formatFecha(iso: string) {
@@ -127,7 +127,7 @@ export default function DialogGenerarEstudio({
 						)
 					: 'no',
 			cuotas: String(configuracionEstudio?.cantidad_cuotas ?? 11),
-			valorUf: '38000',
+			valorUf: '',
 			montoAseguradoActual:
 				configuracionEstudio?.monto_asegurado_actual != null
 					? String(configuracionEstudio.monto_asegurado_actual)
@@ -188,16 +188,29 @@ export default function DialogGenerarEstudio({
 		},
 	})
 
-	const manejarUf = () => {
-		fetchUf().then(v => {
-			if (v != null) formik.setFieldValue('valorUf', String(v))
+	const valorUfRef = useRef(formik.values.valorUf)
+	useEffect(() => {
+		valorUfRef.current = formik.values.valorUf
+	}, [formik.values.valorUf])
+
+	const manejarUf = (soloSiVacio = false) => {
+		void fetchUf().then(v => {
+			if (v == null) return
+			if (soloSiVacio && valorUfRef.current) return
+			formik.setFieldValue('valorUf', String(v))
 		})
 	}
 
+	// Al abrir el diálogo, obtiene la UF del día solo si el campo está vacío.
+	useEffect(() => {
+		if (open && !formik.values.valorUf) {
+			manejarUf(true)
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
+	}, [open])
+
 	const handleOpenChange = (next: boolean) => {
-		if (next) {
-			manejarUf()
-		} else {
+		if (!next) {
 			formik.resetForm()
 			setIdsSeleccionados([])
 			setSecciones([])
@@ -334,69 +347,69 @@ export default function DialogGenerarEstudio({
 								</p>
 								<div className='grid gap-3 sm:grid-cols-3'>
 									<Campo label='Infraseguro ej. 1 (opcional)'>
-										<Select
-											value={formik.values.infraseguro1}
-											onValueChange={v =>
-												formik.setFieldValue('infraseguro1', v)
-											}
-										>
-											<SelectTrigger className='h-9 text-sm shadow-none'>
-												<SelectValue placeholder='Seleccionar %' />
-											</SelectTrigger>
-											<SelectContent>
-												{[
-													'no',
-													'0',
-													'10',
-													'20',
-													'30',
-													'40',
-													'50',
-													'60',
-													'70',
-													'80',
-													'90',
-													'100',
-												].map(v => (
-													<SelectItem key={v} value={v}>
-														{v === 'no' ? 'No aplicar' : `${v}%`}
-													</SelectItem>
-												))}
+												<Select
+													value={formik.values.infraseguro1}
+													onValueChange={v =>
+														formik.setFieldValue('infraseguro1', v)
+													}
+												>
+													<SelectTrigger className='h-9 text-sm shadow-none'>
+														<SelectValue placeholder='Seleccionar %' />
+													</SelectTrigger>
+													<SelectContent>
+														{[
+															'no',
+															'0',
+															'10',
+															'20',
+															'30',
+															'40',
+															'50',
+															'60',
+															'70',
+															'80',
+															'90',
+															'100',
+														].map(v => (
+															<SelectItem key={v} value={v}>
+																{v === 'no' ? 'No aplicar' : `${v}%`}
+															</SelectItem>
+														))}
+													</SelectContent>
+												</Select>
+											</Campo>
+											<Campo label='Infraseguro ej. 2 (opcional)'>
+												<Select
+													value={formik.values.infraseguro2}
+													onValueChange={v =>
+														formik.setFieldValue('infraseguro2', v)
+													}
+												>
+													<SelectTrigger className='h-9 text-sm shadow-none'>
+														<SelectValue placeholder='Seleccionar %' />
+													</SelectTrigger>
+													<SelectContent>
+														{[
+															'no',
+															'0',
+															'10',
+															'20',
+															'30',
+															'40',
+															'50',
+															'60',
+															'70',
+															'80',
+															'90',
+															'100',
+														].map(v => (
+															<SelectItem key={v} value={v}>
+																{v === 'no' ? 'No aplicar' : `${v}%`}
+															</SelectItem>
+														))}
 											</SelectContent>
-										</Select>
-									</Campo>
-									<Campo label='Infraseguro ej. 2 (opcional)'>
-										<Select
-											value={formik.values.infraseguro2}
-											onValueChange={v =>
-												formik.setFieldValue('infraseguro2', v)
-											}
-										>
-											<SelectTrigger className='h-9 text-sm shadow-none'>
-												<SelectValue placeholder='Seleccionar %' />
-											</SelectTrigger>
-											<SelectContent>
-												{[
-													'no',
-													'0',
-													'10',
-													'20',
-													'30',
-													'40',
-													'50',
-													'60',
-													'70',
-													'80',
-													'90',
-													'100',
-												].map(v => (
-													<SelectItem key={v} value={v}>
-														{v === 'no' ? 'No aplicar' : `${v}%`}
-													</SelectItem>
-												))}
-											</SelectContent>
-										</Select>
-									</Campo>
+												</Select>
+											</Campo>
 									<Campo label='Cant. cuotas'>
 										<Select
 											value={formik.values.cuotas}
@@ -451,7 +464,7 @@ export default function DialogGenerarEstudio({
 											variant='outline'
 											size='sm'
 											className='h-8 shrink-0'
-											onClick={manejarUf}
+											onClick={() => manejarUf()}
 											disabled={cargandoUf}
 										>
 											<RefreshCw
@@ -497,102 +510,104 @@ export default function DialogGenerarEstudio({
 									<p className='text-xs font-medium text-foreground'>
 										Secciones
 									</p>
-									{secciones.length === 0 ? (
-										<p className='text-sm text-muted-foreground'>
-											Sin secciones agregadas.
-										</p>
-									) : (
-										<div className='space-y-2'>
-											{secciones.map((s, i) => (
-												<div
-													key={i}
-													className='flex flex-wrap items-end gap-2 rounded-md border border-border/70 bg-card p-2 sm:flex-nowrap'
-												>
-													<div className='min-w-0 flex-1 space-y-1'>
-														<Label className='text-xs'>Título</Label>
-														<Input
-															className='h-7 text-xs'
-															value={s.titulo}
-															onChange={e => {
-																const next = [...secciones]
-																next[i] = {
-																	...next[i],
-																	titulo: e.target.value,
-																}
-																setSecciones(next)
-															}}
-														/>
-													</div>
-													<div className='w-full space-y-1 sm:w-32'>
-														<Label className='text-xs'>Monto asegurado</Label>
-														<Input
-															type='number'
-															step='0.01'
-															min='0'
-															className='h-7 text-xs'
-															value={s.montoAsegurado}
-															onChange={e => {
-																const next = [...secciones]
-																next[i] = {
-																	...next[i],
-																	montoAsegurado: e.target.value,
-																}
-																setSecciones(next)
-															}}
-														/>
-													</div>
-													<div className='w-full space-y-1 sm:w-20'>
-														<Label className='text-xs'>Propietarios</Label>
-														<Input
-															type='number'
-															min='0'
-															className='h-7 text-xs'
-															value={s.numeroPropietarios}
-															onChange={e => {
-																const next = [...secciones]
-																next[i] = {
-																	...next[i],
-																	numeroPropietarios: e.target.value,
-																}
-																setSecciones(next)
-															}}
-														/>
-													</div>
-													<Button
-														type='button'
-														variant='ghost'
-														size='sm'
-														className='h-7 shrink-0 px-2 text-muted-foreground'
-														onClick={() =>
-															setSecciones(secciones.filter((_, j) => j !== i))
-														}
+										{secciones.length === 0 ? (
+											<p className='text-sm text-muted-foreground'>
+												Sin secciones agregadas.
+											</p>
+										) : (
+											<div className='space-y-2'>
+												{secciones.map((s, i) => (
+													<div
+														key={i}
+														className='flex flex-wrap items-end gap-2 rounded-md border border-border/70 bg-card p-2 sm:flex-nowrap'
 													>
-														<Trash2 className='size-3.5' />
-													</Button>
-												</div>
-											))}
-										</div>
-									)}
-									<Button
-										type='button'
-										variant='outline'
-										size='sm'
-										className='h-7 text-xs'
-										onClick={() =>
-											setSecciones([
-												...secciones,
-												{
-													titulo: '',
-													montoAsegurado: '',
-													numeroPropietarios: '',
-												},
-											])
-										}
-									>
-										<Plus className='mr-1 size-3.5' />
-										Agregar sección
-									</Button>
-								</div>
+														<div className='min-w-0 flex-1 space-y-1'>
+															<Label className='text-xs'>Título</Label>
+															<Input
+																className='h-7 text-xs'
+																value={s.titulo}
+																onChange={e => {
+																	const next = [...secciones]
+																	next[i] = {
+																		...next[i],
+																		titulo: e.target.value,
+																	}
+																	setSecciones(next)
+																}}
+															/>
+														</div>
+														<div className='w-full space-y-1 sm:w-32'>
+															<Label className='text-xs'>Monto asegurado</Label>
+															<Input
+																type='number'
+																step='0.01'
+																min='0'
+																className='h-7 text-xs'
+																value={s.montoAsegurado}
+																onChange={e => {
+																	const next = [...secciones]
+																	next[i] = {
+																		...next[i],
+																		montoAsegurado: e.target.value,
+																	}
+																	setSecciones(next)
+																}}
+															/>
+														</div>
+														<div className='w-full space-y-1 sm:w-20'>
+															<Label className='text-xs'>Propietarios</Label>
+															<Input
+																type='number'
+																min='0'
+																className='h-7 text-xs'
+																value={s.numeroPropietarios}
+																onChange={e => {
+																	const next = [...secciones]
+																	next[i] = {
+																		...next[i],
+																		numeroPropietarios: e.target.value,
+																	}
+																	setSecciones(next)
+																}}
+															/>
+														</div>
+														<Button
+															type='button'
+															variant='ghost'
+															size='sm'
+															className='h-7 shrink-0 px-2 text-muted-foreground'
+															onClick={() =>
+																setSecciones(
+																	secciones.filter((_, j) => j !== i),
+																)
+															}
+														>
+															<Trash2 className='size-3.5' />
+														</Button>
+													</div>
+												))}
+											</div>
+										)}
+										<Button
+											type='button'
+											variant='outline'
+											size='sm'
+											className='h-7 text-xs'
+											onClick={() =>
+												setSecciones([
+													...secciones,
+													{
+														titulo: '',
+														montoAsegurado: '',
+														numeroPropietarios: '',
+													},
+												])
+											}
+										>
+											<Plus className='mr-1 size-3.5' />
+											Agregar sección
+										</Button>
+									</div>
 							</div>
 						</div>
 					</ScrollArea>

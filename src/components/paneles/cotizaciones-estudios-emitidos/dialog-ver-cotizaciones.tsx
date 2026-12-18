@@ -22,6 +22,7 @@ import {
 } from '@/components/table'
 import { useCotizaciones } from '@/hooks/cotizaciones/use-cotizaciones'
 import { ESTADO_COTIZACION_VARIANT, ESTADO_COTIZACION_LABELS } from '@/lib/badge-variants'
+import { ETIQUETAS_COBERTURA } from '@/dominio/cotizacion/cotizacion'
 import { formatUF } from '@/lib/uf'
 import { formatearFecha } from '@/utils/formatear-fecha'
 import { descargarArchivoCotizacion } from '@/utils/descargar-archivo-cotizacion'
@@ -101,16 +102,22 @@ export default function DialogVerCotizaciones({
 					<>
 						{/* Mobile: cards */}
 						<div className='space-y-2 overflow-y-auto px-3 py-3 lg:hidden'>
-							{cotizaciones.map(cotizacion => {
-								return (
+							{cotizaciones.flatMap(cotizacion => {
+								const opciones = cotizacion.opciones ?? []
+								return opciones.map(opcion => (
 									<div
-										key={cotizacion.id}
+										key={`${cotizacion.id}-${opcion.tipo_cobertura}`}
 										className='rounded-lg border border-border/70 bg-card p-3 text-xs'
 									>
 										<div className='mb-2 flex items-start justify-between gap-2'>
-											<span className='text-sm font-medium text-foreground'>
-												{cotizacion.company}
-											</span>
+											<div>
+												<span className='text-sm font-medium text-foreground'>
+													{cotizacion.company}
+												</span>
+												<p className='text-xs text-muted-foreground'>
+													{ETIQUETAS_COBERTURA[opcion.tipo_cobertura] ?? opcion.tipo_cobertura}
+												</p>
+											</div>
 											{cotizacion.estado && (
 												<Badge
 													variant={ESTADO_COTIZACION_VARIANT[cotizacion.estado]}
@@ -122,85 +129,50 @@ export default function DialogVerCotizaciones({
 										</div>
 										<div className='grid grid-cols-2 gap-x-3 gap-y-1.5 text-muted-foreground'>
 											<div>
-												<span className='text-xs uppercase tracking-wide'>
-													Monto asegurado
-												</span>
-												<p className='tabular-nums text-foreground/90'>
-													{formatUF(cotizacion.monto_total_asegurado)}
-												</p>
+												<span className='text-xs uppercase tracking-wide'>Monto asegurado</span>
+												<p className='tabular-nums text-foreground/90'>{formatUF(cotizacion.monto_total_asegurado)}</p>
 											</div>
 											<div>
-												<span className='text-xs uppercase tracking-wide'>
-													Prima afecta
-												</span>
-												<p className='tabular-nums text-foreground/90'>
-													{cotizacion.prima_afecta
-														? formatUF(cotizacion.prima_afecta)
-														: '—'}
-												</p>
+												<span className='text-xs uppercase tracking-wide'>Prima afecta</span>
+												<p className='tabular-nums text-foreground/90'>{opcion.prima_afecta ? formatUF(opcion.prima_afecta) : '—'}</p>
 											</div>
 											<div>
-												<span className='text-xs uppercase tracking-wide'>
-													Prima excenta
-												</span>
-												<p className='tabular-nums text-foreground/90'>
-													{cotizacion.prima_excenta
-														? formatUF(cotizacion.prima_excenta)
-														: '—'}
-												</p>
+												<span className='text-xs uppercase tracking-wide'>Prima excenta</span>
+												<p className='tabular-nums text-foreground/90'>{opcion.prima_excenta ? formatUF(opcion.prima_excenta) : '—'}</p>
 											</div>
 											<div>
-												<span className='text-xs uppercase tracking-wide'>
-													Prima neta
-												</span>
-												<p className='tabular-nums text-foreground/90'>
-													{cotizacion.prima_neta
-														? formatUF(cotizacion.prima_neta)
-														: '—'}
-												</p>
+												<span className='text-xs uppercase tracking-wide'>Prima neta</span>
+												<p className='tabular-nums text-foreground/90'>{opcion.prima_neta ? formatUF(opcion.prima_neta) : '—'}</p>
 											</div>
 											<div>
-												<span className='text-xs uppercase tracking-wide'>
-													Prima IVA
-												</span>
-												<p className='tabular-nums text-foreground/90'>
-													{cotizacion.prima_iva
-														? formatUF(cotizacion.prima_iva)
-														: '—'}
-												</p>
+												<span className='text-xs uppercase tracking-wide'>Prima IVA</span>
+												<p className='tabular-nums text-foreground/90'>{opcion.prima_iva ? formatUF(opcion.prima_iva) : '—'}</p>
 											</div>
 											<div>
-												<span className='text-xs uppercase tracking-wide'>
-													Prima bruta
-												</span>
-												<p className='tabular-nums text-foreground/90'>
-													{cotizacion.prima_bruta
-														? formatUF(cotizacion.prima_bruta)
-														: '—'}
-												</p>
+												<span className='text-xs uppercase tracking-wide'>Prima bruta</span>
+												<p className='tabular-nums text-foreground/90'>{opcion.prima_bruta ? formatUF(opcion.prima_bruta) : '—'}</p>
+											</div>
+											<div>
+												<span className='text-xs uppercase tracking-wide'>Vencimiento</span>
+												<p className='text-foreground/90'>{formatearFecha(new Date(cotizacion.fecha_vencimiento), 'dd-MM-yyyy')}</p>
 											</div>
 											{cotizacion.nombre_archivo && (
-													<div className='col-span-2 mt-1'>
-														<Button
-															type='button'
-															variant='outline'
-															size='sm'
-															className='h-7 w-full text-xs'
-															onClick={() =>
-																descargarArchivoCotizacion(
-																	fila.id,
-																	cotizacion.id,
-																)
-															}
-														>
-															<Download className='mr-1 h-3 w-3' />
-															Descargar PDF
-														</Button>
-													</div>
-												)}
+												<div className='col-span-2 mt-1'>
+													<Button
+														type='button'
+														variant='outline'
+														size='sm'
+														className='h-7 w-full text-xs'
+														onClick={() => descargarArchivoCotizacion(fila.id, cotizacion.id)}
+													>
+														<Download className='mr-1 h-3 w-3' />
+														Descargar PDF
+													</Button>
+												</div>
+											)}
 										</div>
 									</div>
-								)
+								))
 							})}
 						</div>
 
@@ -209,88 +181,57 @@ export default function DialogVerCotizaciones({
 							<Table className='w-full'>
 								<TableHeader>
 									<TableRow className='border-border/50 hover:bg-muted/25'>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Compañía
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Monto asegurado
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Prima afecta
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Prima excenta
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Prima neta
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Prima IVA
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Prima bruta
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Emisión
-										</TableHead>
-										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Vencimiento
-										</TableHead>
-										<TableHead className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>
-											Estado venc.
-										</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Compañía</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Cobertura</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Monto asegurado</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Prima afecta</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Prima excenta</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Prima neta</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Prima IVA</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Prima bruta</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Emisión</TableHead>
+										<TableHead className='whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Vencimiento</TableHead>
+										<TableHead className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Estado venc.</TableHead>
 										<TableHead className='w-10'></TableHead>
 									</TableRow>
 								</TableHeader>
 								<TableBody>
-									{cotizaciones.map(cotizacion => {
-										return (
+									{cotizaciones.flatMap(cotizacion => {
+										const opciones = cotizacion.opciones ?? []
+										return opciones.map(opcion => (
 											<TableRow
-												key={cotizacion.id}
+												key={`${cotizacion.id}-${opcion.tipo_cobertura}`}
 												className='border-border/40 hover:bg-muted/20'
 											>
 												<TableCell className='max-w-35 whitespace-nowrap text-sm text-foreground'>
 													{cotizacion.company}
 												</TableCell>
+												<TableCell className='whitespace-nowrap text-xs text-muted-foreground'>
+													{ETIQUETAS_COBERTURA[opcion.tipo_cobertura] ?? opcion.tipo_cobertura}
+												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs tabular-nums text-muted-foreground'>
 													{formatUF(cotizacion.monto_total_asegurado)}
 												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs tabular-nums text-muted-foreground'>
-													{cotizacion.prima_afecta
-														? formatUF(cotizacion.prima_afecta)
-														: '—'}
+													{opcion.prima_afecta ? formatUF(opcion.prima_afecta) : '—'}
 												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs tabular-nums text-muted-foreground'>
-													{cotizacion.prima_excenta
-														? formatUF(cotizacion.prima_excenta)
-														: '—'}
+													{opcion.prima_excenta ? formatUF(opcion.prima_excenta) : '—'}
 												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs tabular-nums text-muted-foreground'>
-													{cotizacion.prima_neta
-														? formatUF(cotizacion.prima_neta)
-														: '—'}
+													{opcion.prima_neta ? formatUF(opcion.prima_neta) : '—'}
 												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs tabular-nums text-muted-foreground'>
-													{cotizacion.prima_iva
-														? formatUF(cotizacion.prima_iva)
-														: '—'}
+													{opcion.prima_iva ? formatUF(opcion.prima_iva) : '—'}
 												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs tabular-nums text-muted-foreground'>
-													{cotizacion.prima_bruta
-														? formatUF(cotizacion.prima_bruta)
-														: '—'}
+													{opcion.prima_bruta ? formatUF(opcion.prima_bruta) : '—'}
 												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs text-muted-foreground'>
-													{formatearFecha(
-														new Date(cotizacion.fecha_emision),
-														'dd-MM-yyyy',
-													)}
+													{formatearFecha(new Date(cotizacion.fecha_emision), 'dd-MM-yyyy')}
 												</TableCell>
 												<TableCell className='whitespace-nowrap text-xs text-muted-foreground'>
-													{formatearFecha(
-														new Date(cotizacion.fecha_vencimiento),
-														'dd-MM-yyyy',
-													)}
+													{formatearFecha(new Date(cotizacion.fecha_vencimiento), 'dd-MM-yyyy')}
 												</TableCell>
 												<TableCell className='py-2'>
 													{cotizacion.estado && (
@@ -308,19 +249,14 @@ export default function DialogVerCotizaciones({
 															type='button'
 															className='text-muted-foreground hover:text-foreground'
 															title='Descargar PDF'
-															onClick={() =>
-																descargarArchivoCotizacion(
-																	fila.id,
-																	cotizacion.id,
-																)
-															}
+															onClick={() => descargarArchivoCotizacion(fila.id, cotizacion.id)}
 														>
 															<Download className='h-3.5 w-3.5' />
 														</button>
 													)}
 												</TableCell>
 											</TableRow>
-										)
+										))
 									})}
 								</TableBody>
 							</Table>

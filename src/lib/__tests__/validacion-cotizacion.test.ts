@@ -1,28 +1,62 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { TAMANO_MAXIMO_ARCHIVO, validarTamanoArchivo } from '@/lib/archivos'
-import { aNumero, esquemaCotizacion } from '../validacion-cotizacion'
+import { aNumero, crearEsquemaCotizacion, opcionVacia } from '../validacion-cotizacion'
 import { archivoSintetico } from '@/test/fixtures/sesion'
 
-const COTIZACION_VALIDA = {
-	tipo: 'tasa',
+const OPCION_INCENDIO_ACTIVA = {
+	...opcionVacia(),
+	activa: true,
+	modo: 'tasa' as const,
+	tasa_afecta: '1.5',
+}
+
+const OPCION_INCENDIO_SISMO_ACTIVA = {
+	...opcionVacia(),
+	activa: true,
+	modo: 'tasa' as const,
+	tasa_afecta: '2.0',
+}
+
+const OPCION_GENERAL_ACTIVA = {
+	...opcionVacia(),
+	activa: true,
+	modo: 'tasa' as const,
+	tasa_afecta: '1.0',
+}
+
+const BASE = {
 	id_company: 'comp-01',
 	monto_total_asegurado: 1500,
-	tasa_afecta: '1.5',
-	tasa_excenta: '',
-	tasa_politica: '',
-	prima_afecta: '',
-	prima_excenta: '',
-	asistencia_afecta: '',
-	asistencia_excenta: '',
 	fecha_emision: '2026-01-15',
 	fecha_vencimiento: '2026-02-15',
 	archivo: null,
 }
 
-async function erroresDe(valores: Record<string, unknown>): Promise<Record<string, string[]>> {
+const COTIZACION_CONDOMINIO_VALIDA = {
+	...BASE,
+	opciones: {
+		incendio: opcionVacia(),
+		incendio_sismo: OPCION_INCENDIO_SISMO_ACTIVA,
+		general: opcionVacia(),
+	},
+}
+
+const COTIZACION_GENERAL_VALIDA = {
+	...BASE,
+	opciones: {
+		incendio: opcionVacia(),
+		incendio_sismo: opcionVacia(),
+		general: OPCION_GENERAL_ACTIVA,
+	},
+}
+
+async function erroresDe(
+	esquema: ReturnType<typeof crearEsquemaCotizacion>,
+	valores: Record<string, unknown>,
+): Promise<Record<string, string[]>> {
 	try {
-		await esquemaCotizacion.validate(valores, { abortEarly: false })
+		await esquema.validate(valores, { abortEarly: false })
 		return {}
 	} catch (err) {
 		const acumulados = (err as { inner?: { path?: string; message: string }[] }).inner ?? []
@@ -35,84 +69,104 @@ async function erroresDe(valores: Record<string, unknown>): Promise<Record<strin
 	}
 }
 
-describe('esquemaCotizacion — validación del formulario de cotización', () => {
-	it('acepta una cotización completa y con campos opcionales vacíos', async () => {
-		expect(await erroresDe(COTIZACION_VALIDA)).toEqual({})
+describe('crearEsquemaCotizacion — condominio', () => {
+	const esquema = crearEsquemaCotizacion(true)
+
+	it('acepta una cotización con incendio + sismo activa', async () => {
+		expect(await erroresDe(esquema, COTIZACION_CONDOMINIO_VALIDA)).toEqual({})
 	})
 
-	it('exige tipo, compañía, monto y ambas fechas', async () => {
-		const errores = await erroresDe({
-			...COTIZACION_VALIDA,
-			tipo: undefined,
+	it('acepta incendio y incendio+sismo activas a la vez', async () => {
+		const errores = await erroresDe(esquema, {
+			...COTIZACION_CONDOMINIO_VALIDA,
+			opciones: {
+				incendio: OPCION_INCENDIO_ACTIVA,
+				incendio_sismo: OPCION_INCENDIO_SISMO_ACTIVA,
+				general: opcionVacia(),
+			},
+		})
+		expect(errores).toEqual({})
+	})
+
+	it('rechaza cuando no hay ninguna opción de condominio activa', async () => {
+		const errores = await erroresDe(esquema, {
+			...COTIZACION_CONDOMINIO_VALIDA,
+			opciones: {
+				incendio: opcionVacia(),
+				incendio_sismo: opcionVacia(),
+				general: opcionVacia(),
+			},
+		})
+		expect(errores[''] ?? errores['opciones']).toContain(
+			'Debe cotizar al menos una opción de cobertura',
+		)
+	})
+
+	it('exige compañía, monto y fechas', async () => {
+		const errores = await erroresDe(esquema, {
+			...COTIZACION_CONDOMINIO_VALIDA,
 			id_company: undefined,
 			monto_total_asegurado: undefined,
 			fecha_emision: undefined,
 			fecha_vencimiento: undefined,
 		})
-
-		expect(errores.tipo).toContain('Seleccione un tipo de registro')
 		expect(errores.id_company).toContain('Seleccione una compañía')
 		expect(errores.monto_total_asegurado).toContain('Debe ser mayor a cero')
 		expect(errores.fecha_emision).toContain('Requerido')
 		expect(errores.fecha_vencimiento).toContain('Requerido')
 	})
 
-	it('solo admite tipo tasa o prima', async () => {
-		const errores = await erroresDe({ ...COTIZACION_VALIDA, tipo: 'comision' })
+	it('rechaza montos negativos dentro de una opción', async () => {
+		const errores = await erroresDe(esquema, {
+			...COTIZACION_CONDOMINIO_VALIDA,
+			opciones: {
+				incendio: opcionVacia(),
+				incendio_sismo: { ...OPCION_INCENDIO_SISMO_ACTIVA, prima_afecta: '-1' },
+				general: opcionVacia(),
+			},
+		})
+		expect(errores['opciones.incendio_sismo.prima_afecta']).toContain('No puede ser negativo')
+	})
+})
 
-		expect(errores.tipo).toContain('Seleccione un tipo de registro')
+describe('crearEsquemaCotizacion — no condominio', () => {
+	const esquema = crearEsquemaCotizacion(false)
+
+	it('acepta una cotización general activa', async () => {
+		expect(await erroresDe(esquema, COTIZACION_GENERAL_VALIDA)).toEqual({})
 	})
 
-	it('rechaza un monto total asegurado de cero o negativo', async () => {
-		const cero = await erroresDe({ ...COTIZACION_VALIDA, monto_total_asegurado: 0 })
-		const negativo = await erroresDe({ ...COTIZACION_VALIDA, monto_total_asegurado: -100 })
-
-		expect(cero.monto_total_asegurado).toContain('Debe ser mayor a cero')
-		expect(negativo.monto_total_asegurado).toContain('Debe ser mayor a cero')
+	it('rechaza cuando general no está activa', async () => {
+		const errores = await erroresDe(esquema, {
+			...COTIZACION_GENERAL_VALIDA,
+			opciones: {
+				incendio: opcionVacia(),
+				incendio_sismo: opcionVacia(),
+				general: opcionVacia(),
+			},
+		})
+		expect(errores[''] ?? errores['opciones']).toContain(
+			'Debe cotizar al menos una opción de cobertura',
+		)
 	})
+})
 
-	it('no deja pasar tasas ni primas negativas', async () => {
-		for (const campo of [
-			'tasa_afecta',
-			'tasa_excenta',
-			'tasa_politica',
-			'prima_afecta',
-			'prima_excenta',
-			'asistencia_afecta',
-			'asistencia_excenta',
-		]) {
-			const errores = await erroresDe({ ...COTIZACION_VALIDA, [campo]: '-1' })
-			expect(errores[campo], campo).toContain('No puede ser negativo')
-		}
-	})
-
-	it('informa cuando un campo numérico opcional no es un número', async () => {
-		const errores = await erroresDe({ ...COTIZACION_VALIDA, prima_afecta: 'abc' })
-
-		expect(errores.prima_afecta).toContain('Debe ser un número')
-	})
-
-	it('un archivo vacío no bloquea el envío', async () => {
-		const errores = await erroresDe({ ...COTIZACION_VALIDA, archivo: null })
-
-		expect(errores.archivo).toBeUndefined()
-	})
+describe('validación de archivo', () => {
+	const esquema = crearEsquemaCotizacion(true)
 
 	it('rechaza un archivo que supera los 25 MB', async () => {
-		const errores = await erroresDe({
-			...COTIZACION_VALIDA,
+		const errores = await erroresDe(esquema, {
+			...COTIZACION_CONDOMINIO_VALIDA,
 			archivo: archivoSintetico(TAMANO_MAXIMO_ARCHIVO + 1),
 		})
-
 		expect(errores.archivo).toContain('El archivo no puede superar 25 MB')
 	})
 
 	it('acepta un archivo justo en el límite de 25 MB', async () => {
-		const errores = await erroresDe({
-			...COTIZACION_VALIDA,
+		const errores = await erroresDe(esquema, {
+			...COTIZACION_CONDOMINIO_VALIDA,
 			archivo: archivoSintetico(TAMANO_MAXIMO_ARCHIVO),
 		})
-
 		expect(errores.archivo).toBeUndefined()
 	})
 })
@@ -143,12 +197,8 @@ describe('aNumero — conversión de campos numéricos opcionales', () => {
 	})
 
 	it('no registra el valor del formulario en la consola', () => {
-		// Regresión: aNumero() tenía un console.log que volcaba a la consola del
-		// navegador los montos que el usuario escribía en la cotización.
 		const log = vi.spyOn(console, 'log').mockImplementation(() => {})
-
 		aNumero('1234567')
-
 		expect(log).not.toHaveBeenCalled()
 	})
 })

@@ -1,4 +1,14 @@
-import type { EstadoCotizacionBackend } from '@/dominio/cotizacion/cotizacion'
+import type {
+	EstadoCotizacionBackend,
+	TipoCobertura,
+} from '@/dominio/cotizacion/cotizacion'
+
+/** Resumen de una opción de cobertura de una cotización del panel. */
+export interface OpcionCotizacionResumen {
+	tipo_cobertura: TipoCobertura
+	prima_neta: number
+	prima_bruta: number
+}
 
 /**
  * Resumen de una cotización tal como viene embebido en cada fila del panel
@@ -8,8 +18,7 @@ import type { EstadoCotizacionBackend } from '@/dominio/cotizacion/cotizacion'
 export interface CotizacionResumen {
 	id: number
 	company: string
-	prima_neta: number
-	prima_bruta: number
+	opciones: OpcionCotizacionResumen[]
 	fecha_vencimiento: string
 	estado: EstadoCotizacionBackend
 }

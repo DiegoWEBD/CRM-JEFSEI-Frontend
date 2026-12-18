@@ -9,7 +9,7 @@ import { useCotizaciones } from '@/hooks/cotizaciones/use-cotizaciones'
 import { useListarEstudiosComerciales } from '@/hooks/estudio-comercial/use-listar-estudios-comerciales'
 import { Download, FileText } from 'lucide-react'
 import { useState } from 'react'
-import DialogDesgloseUnidades from '../dialog-desglose-unidades'
+import DialogEstudioUnidades from '../dialog-estudio-unidades'
 import DialogGenerarEstudioWrapper from '../dialog-generar-estudio-wrapper'
 import DialogSubirEstudio from '../dialog-subir-estudio/dialog-subir-estudio'
 
@@ -42,7 +42,7 @@ export default function TabEstudio({
 
 	const [openSubirEstudio, setOpenSubirEstudio] = useState(false)
 	const [openGenerarEstudio, setOpenGenerarEstudio] = useState(false)
-	const [openDesgloseUnidades, setOpenDesgloseUnidades] = useState(false)
+	const [openEstudioUnidades, setOpenEstudioUnidades] = useState(false)
 
 	const nombreEjecutivo =
 		solicitud.nombre_ejecutivo_comercial || solicitud.ejecutivo_comercial
@@ -51,38 +51,33 @@ export default function TabEstudio({
 		<div className='space-y-3 pt-3'>
 			{usuario?.rut === ejecutivoEvaluacionRut ? (
 				<div className='flex flex-wrap gap-2'>
-					<Button
-						type='button'
-						variant='outline'
-						size='sm'
-						className='h-8 text-xs'
-						onClick={() => setOpenSubirEstudio(true)}
-					>
-						Subir estudio
-					</Button>
-					<Button
-						type='button'
-						size='sm'
-						className='h-8 text-xs'
-						disabled={!cotizaciones || cotizaciones.length === 0}
-						onClick={() => setOpenGenerarEstudio(true)}
-					>
-						Generar estudio
-					</Button>
-					{solicitud.tipo === 'unidades' ? (
-						<PermissionGuard allowedPermissions={['ARMAR_ESTUDIO_COMERCIAL']}>
-							<Button
-								type='button'
-								variant='outline'
-								size='sm'
-								className='h-8 text-xs'
-								disabled={!cotizaciones || cotizaciones.length === 0}
-								onClick={() => setOpenDesgloseUnidades(true)}
-							>
-								Desglose por unidad
-							</Button>
-						</PermissionGuard>
-					) : null}
+					<PermissionGuard allowedPermissions={['SUBIR_ESTUDIO_COMERCIAL']}>
+						<Button
+							type='button'
+							variant='outline'
+							size='sm'
+							className='h-8 text-xs'
+							onClick={() => setOpenSubirEstudio(true)}
+						>
+							Subir estudio
+						</Button>
+					</PermissionGuard>
+
+					<PermissionGuard allowedPermissions={['ARMAR_ESTUDIO_COMERCIAL']}>
+						<Button
+							type='button'
+							size='sm'
+							className='h-8 text-xs'
+							disabled={!cotizaciones || cotizaciones.length === 0}
+							onClick={() =>
+								solicitud.tipo === 'unidades'
+									? setOpenEstudioUnidades(true)
+									: setOpenGenerarEstudio(true)
+							}
+						>
+							Generar estudio
+						</Button>
+					</PermissionGuard>
 				</div>
 			) : null}
 
@@ -132,29 +127,35 @@ export default function TabEstudio({
 				</p>
 			)}
 
-			<DialogGenerarEstudioWrapper
-				solicitud={solicitud}
-				idProspecto={idProspecto}
-				idProcesoComercial={idProcesoComercial}
-				nombreCliente={nombreCliente}
-				lineaNegocioNombre={lineaNegocioNombre}
-				nombreEjecutivo={nombreEjecutivo}
-				open={openGenerarEstudio}
-				onOpenChange={setOpenGenerarEstudio}
-			/>
+			{solicitud.tipo === 'unidades' ? (
+				<DialogEstudioUnidades
+					open={openEstudioUnidades}
+					onOpenChange={setOpenEstudioUnidades}
+					idSolicitud={solicitud.id}
+					idProcesoComercial={idProcesoComercial}
+					cotizaciones={cotizaciones ?? []}
+					nombreCliente={nombreCliente}
+					lineaNegocioNombre={lineaNegocioNombre}
+					nombreEjecutivo={nombreEjecutivo}
+				/>
+			) : (
+				<DialogGenerarEstudioWrapper
+					solicitud={solicitud}
+					idProspecto={idProspecto}
+					idProcesoComercial={idProcesoComercial}
+					nombreCliente={nombreCliente}
+					lineaNegocioNombre={lineaNegocioNombre}
+					nombreEjecutivo={nombreEjecutivo}
+					open={openGenerarEstudio}
+					onOpenChange={setOpenGenerarEstudio}
+				/>
+			)}
 
 			<DialogSubirEstudio
 				solicitudId={solicitud.id}
 				idProspecto={idProspecto}
 				open={openSubirEstudio}
 				onOpenChange={setOpenSubirEstudio}
-			/>
-
-			<DialogDesgloseUnidades
-				solicitudId={solicitud.id}
-				cotizaciones={cotizaciones ?? []}
-				open={openDesgloseUnidades}
-				onOpenChange={setOpenDesgloseUnidades}
 			/>
 		</div>
 	)
