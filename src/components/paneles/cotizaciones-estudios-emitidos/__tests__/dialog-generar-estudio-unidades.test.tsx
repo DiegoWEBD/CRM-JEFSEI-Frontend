@@ -78,7 +78,7 @@ describe('DialogGenerarEstudioUnidades', () => {
 		mutateAsyncMock.mockReset()
 		mutateAsyncMock.mockResolvedValue({
 			archivo_base64: '',
-			nombre_archivo: 'estudio_unidades_201.docx',
+			nombre_archivo: 'estudio_unidades_201.pptx',
 		})
 		fetchUfMock.mockReset()
 		fetchUfMock.mockResolvedValue(39000)
@@ -153,6 +153,7 @@ describe('DialogGenerarEstudioUnidades', () => {
 				ids_cotizacion: [10],
 				cantidad_cuotas: 12,
 				valor_uf: 39000,
+				tipo_seguro: 'colectiva',
 			})
 		})
 	})

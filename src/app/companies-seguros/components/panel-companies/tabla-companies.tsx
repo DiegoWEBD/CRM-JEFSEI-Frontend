@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/card'
 import PermissionGuard from '@/components/layouts/guards/permission-guard'
 import Paginacion from '@/components/paginacion/paginacion'
 import CompanySeguro from '@/dominio/company-seguro/company-seguro'
-import { Calculator, Pencil, Trash2 } from 'lucide-react'
+import { Calculator, Pencil, Percent, Trash2 } from 'lucide-react'
 import { Skeleton } from '@/components/skeleton'
 
 import ResumenFactoresCuotas from './resumen-factores-cuotas'
@@ -18,6 +18,7 @@ type TablaCompaniesProps = {
 	onPaginaChange: (pagina: number) => void
 	onEditar: (company: CompanySeguro) => void
 	onFactores: (company: CompanySeguro) => void
+	onPrimaMinima: (company: CompanySeguro) => void
 	onEliminar: (company: CompanySeguro) => void
 }
 
@@ -25,11 +26,13 @@ function Acciones({
 	company,
 	onEditar,
 	onFactores,
+	onPrimaMinima,
 	onEliminar,
 }: {
 	company: CompanySeguro
 	onEditar: (company: CompanySeguro) => void
 	onFactores: (company: CompanySeguro) => void
+	onPrimaMinima: (company: CompanySeguro) => void
 	onEliminar: (company: CompanySeguro) => void
 }) {
 	return (
@@ -62,6 +65,18 @@ function Acciones({
 				<Button
 					variant='ghost'
 					size='icon'
+					className='size-8'
+					title='Editar prima neta mínima (seguro individual)'
+					onClick={() => onPrimaMinima(company)}
+				>
+					<Percent className='size-4' />
+				</Button>
+			</PermissionGuard>
+
+			<PermissionGuard allowedPermissions={['ADMINISTRAR_COMPANIES']}>
+				<Button
+					variant='ghost'
+					size='icon'
 					className='size-8 text-destructive hover:text-destructive'
 					title='Eliminar compañía'
 					onClick={() => onEliminar(company)}
@@ -81,6 +96,7 @@ export default function TablaCompanies({
 	onPaginaChange,
 	onEditar,
 	onFactores,
+	onPrimaMinima,
 	onEliminar,
 }: TablaCompaniesProps) {
 	if (isFetching) {
@@ -128,6 +144,7 @@ export default function TablaCompanies({
 										company={company}
 										onEditar={onEditar}
 										onFactores={onFactores}
+										onPrimaMinima={onPrimaMinima}
 										onEliminar={onEliminar}
 									/>
 								</div>
@@ -182,6 +199,7 @@ export default function TablaCompanies({
 											company={company}
 											onEditar={onEditar}
 											onFactores={onFactores}
+											onPrimaMinima={onPrimaMinima}
 											onEliminar={onEliminar}
 										/>
 									</td>

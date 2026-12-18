@@ -50,6 +50,7 @@ type DialogGenerarEstudioUnidadesProps = {
 interface FormValues {
 	cuotas: string
 	valorUf: string
+	tipoSeguro: string
 }
 
 const CANTIDADES_CUOTAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
@@ -88,6 +89,7 @@ export default function DialogGenerarEstudioUnidades({
 		initialValues: {
 			cuotas: '12',
 			valorUf: '',
+			tipoSeguro: 'colectiva',
 		},
 		validationSchema,
 		onSubmit: async values => {
@@ -98,6 +100,7 @@ export default function DialogGenerarEstudioUnidades({
 				ids_cotizacion: idsSeleccionados,
 				cantidad_cuotas: Number(values.cuotas),
 				valor_uf: Number(values.valorUf),
+				tipo_seguro: values.tipoSeguro === 'individual' ? 'individual' : 'colectiva',
 			})
 
 			if (response.archivo_base64) {
@@ -105,7 +108,7 @@ export default function DialogGenerarEstudioUnidades({
 				const byteNums = Array.from(byteChars, c => c.charCodeAt(0))
 				const byteArray = new Uint8Array(byteNums)
 				const blob = new Blob([byteArray], {
-					type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+					type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 				})
 				const url = URL.createObjectURL(blob)
 				const a = document.createElement('a')
@@ -151,6 +154,7 @@ export default function DialogGenerarEstudioUnidades({
 			values: {
 				cuotas: '12',
 				valorUf: '',
+				tipoSeguro: 'colectiva',
 			},
 		})
 		setIdsSeleccionados([])
@@ -269,6 +273,20 @@ export default function DialogGenerarEstudioUnidades({
 								<p className='text-xs font-medium uppercase tracking-wide text-muted-foreground'>
 									Configuración del estudio
 								</p>
+								<Campo label='Tipo de seguro'>
+									<Select
+										value={formik.values.tipoSeguro}
+										onValueChange={v => formik.setFieldValue('tipoSeguro', v)}
+									>
+										<SelectTrigger className='h-9 text-sm shadow-none'>
+											<SelectValue placeholder='Seleccionar' />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value='colectiva'>Colectiva</SelectItem>
+											<SelectItem value='individual'>Individual</SelectItem>
+										</SelectContent>
+									</Select>
+								</Campo>
 								<div className='grid gap-3 sm:grid-cols-2'>
 									<Campo label='Cant. cuotas'>
 										<Select

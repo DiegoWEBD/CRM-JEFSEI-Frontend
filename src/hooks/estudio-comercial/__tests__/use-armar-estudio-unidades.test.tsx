@@ -29,6 +29,7 @@ const REQUEST = {
 	ids_cotizacion: [3, 4],
 	cantidad_cuotas: 12,
 	valor_uf: 39000,
+	tipo_seguro: 'colectiva' as const,
 	corredora: 'Corredores de Seguros JEH',
 }
 
@@ -38,7 +39,7 @@ describe('useArmarEstudioUnidades', () => {
 	})
 
 	it('arma el estudio de unidades con el request', async () => {
-		const respuesta = { archivo_base64: 'ZG9jeA==', nombre_archivo: 'estudio_unidades_10.docx' }
+		const respuesta = { archivo_base64: 'ZG9jeA==', nombre_archivo: 'estudio_unidades_10.pptx' }
 		armarEstudioUnidadesMock.mockResolvedValue(respuesta)
 
 		const queryClient = new QueryClient()
