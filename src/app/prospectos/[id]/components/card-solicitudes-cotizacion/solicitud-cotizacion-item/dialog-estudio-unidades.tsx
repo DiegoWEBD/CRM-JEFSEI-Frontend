@@ -187,7 +187,10 @@ export default function DialogEstudioUnidades({
 			formik.values.tipoSeguro === 'individual')
 
 	const puedeGenerarEstudio =
-		baseValido && !armarMutation.isPending && !desgloseMutation.isPending
+		baseValido &&
+		hayMontoConfigurado &&
+		!armarMutation.isPending &&
+		!desgloseMutation.isPending
 	const puedeGenerarDesglose =
 		baseValido &&
 		hayMontoConfigurado &&
@@ -208,20 +211,28 @@ export default function DialogEstudioUnidades({
 			})
 			return
 		}
+		if (!hayMontoConfigurado) return
+
 		const response = await armarMutation.mutateAsync({
 			id_proceso_comercial: idProcesoComercial,
 			ids_cotizacion: formik.values.idsCotizacion,
 			cantidad_cuotas: cuotasNum,
 			valor_uf: ufNum,
 			tipo_seguro: tipoSeguro,
+			usar_monto_sugerido: formik.values.usarMontoSugerido,
+			usar_monto_personalizado: formik.values.usarMontoPersonalizado,
+			montos_ejemplo: montosNumericos,
 		})
 
 		if (response.archivo_base64) {
 			const byteChars = atob(response.archivo_base64)
 			const byteNums = Array.from(byteChars, c => c.charCodeAt(0))
 			const byteArray = new Uint8Array(byteNums)
+			const esZip = response.nombre_archivo.toLowerCase().endsWith('.zip')
 			const blob = new Blob([byteArray], {
-				type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+				type: esZip
+					? 'application/zip'
+					: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 			})
 			const url = URL.createObjectURL(blob)
 			const a = document.createElement('a')
@@ -458,7 +469,7 @@ export default function DialogEstudioUnidades({
 
 							<div className='space-y-3 rounded-md border border-border/70 bg-card p-3'>
 								<p className='text-xs font-medium text-foreground'>
-									Montos para desglose (por unidad)
+									Montos (desglose y estudio)
 								</p>
 								<label className='flex items-center gap-2 text-xs'>
 									<Checkbox
@@ -548,8 +559,8 @@ export default function DialogEstudioUnidades({
 									</Button>
 									{!hayMontoConfigurado && (
 										<p className='text-xs text-destructive'>
-											Para generar el desglose, active el monto sugerido, el
-											monto personalizado o agregue al menos un monto de ejemplo.
+											Active el monto sugerido, el monto personalizado o agregue al
+											menos un monto de ejemplo.
 										</p>
 									)}
 								</div>

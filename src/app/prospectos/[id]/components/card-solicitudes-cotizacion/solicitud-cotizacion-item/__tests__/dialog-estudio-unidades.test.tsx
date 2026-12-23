@@ -130,6 +130,9 @@ describe('DialogEstudioUnidades', () => {
 				cantidad_cuotas: 11,
 				valor_uf: 39000,
 				tipo_seguro: 'colectiva',
+				usar_monto_sugerido: true,
+				usar_monto_personalizado: false,
+				montos_ejemplo: [],
 			})
 		})
 		expect(desgloseMutateAsyncMock).not.toHaveBeenCalled()
@@ -161,7 +164,7 @@ describe('DialogEstudioUnidades', () => {
 		expect(armarMutateAsyncMock).not.toHaveBeenCalled()
 	})
 
-	it('deshabilita "Generar desglose" sin monto configurado pero permite "Generar estudio"', async () => {
+	it('deshabilita "Generar desglose" y "Generar estudio" sin monto configurado', async () => {
 		const user = userEvent.setup()
 		renderDialog()
 
@@ -174,7 +177,7 @@ describe('DialogEstudioUnidades', () => {
 		await user.click(screen.getByLabelText('Usar monto sugerido'))
 
 		expect(screen.getByRole('button', { name: 'Generar desglose' })).toBeDisabled()
-		expect(screen.getByRole('button', { name: 'Generar estudio' })).toBeEnabled()
+		expect(screen.getByRole('button', { name: 'Generar estudio' })).toBeDisabled()
 	})
 
 	it('deshabilita ambas acciones cuando no hay cotización seleccionada', async () => {
