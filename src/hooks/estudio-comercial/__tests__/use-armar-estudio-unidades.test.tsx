@@ -30,7 +30,9 @@ const REQUEST = {
 	cantidad_cuotas: 12,
 	valor_uf: 39000,
 	tipo_seguro: 'colectiva' as const,
-	corredora: 'Corredores de Seguros JEH',
+	usar_monto_sugerido: true,
+	usar_monto_personalizado: false,
+	montos_ejemplo: [],
 }
 
 describe('useArmarEstudioUnidades', () => {

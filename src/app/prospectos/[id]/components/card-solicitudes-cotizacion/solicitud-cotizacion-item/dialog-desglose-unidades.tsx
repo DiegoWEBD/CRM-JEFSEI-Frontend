@@ -44,6 +44,7 @@ export default function DialogDesgloseUnidades({
 	const [valorUf, setValorUf] = useState('')
 	const [tipoSeguro, setTipoSeguro] = useState('colectiva')
 	const [usarMontoSugerido, setUsarMontoSugerido] = useState(true)
+	const [usarMontoPersonalizado, setUsarMontoPersonalizado] = useState(false)
 	const [montosEjemplo, setMontosEjemplo] = useState<string[]>([])
 	const generarMutation = useGenerarDesgloseUnidades()
 	const { cargando: cargandoUf, refrescar: fetchUf } = useUfValue()
@@ -75,6 +76,7 @@ export default function DialogDesgloseUnidades({
 			setIdsSeleccionados([])
 			setTipoSeguro('colectiva')
 			setUsarMontoSugerido(true)
+			setUsarMontoPersonalizado(false)
 			setMontosEjemplo([])
 			generarMutation.reset()
 		}
@@ -85,7 +87,8 @@ export default function DialogDesgloseUnidades({
 		.map(m => Number(m))
 		.filter(m => Number.isFinite(m) && m > 0)
 
-	const hayMontoConfigurado = usarMontoSugerido || montosNumericos.length > 0
+	const hayMontoConfigurado =
+		usarMontoSugerido || usarMontoPersonalizado || montosNumericos.length > 0
 
 	const descargar = async () => {
 		const blob = await generarMutation.mutateAsync({
@@ -95,6 +98,7 @@ export default function DialogDesgloseUnidades({
 			valor_uf: Number(valorUf),
 			tipo_seguro: tipoSeguro === 'individual' ? 'individual' : 'colectiva',
 			usar_monto_sugerido: usarMontoSugerido,
+			usar_monto_personalizado: usarMontoPersonalizado,
 			montos_ejemplo: montosNumericos,
 		})
 
@@ -181,6 +185,14 @@ export default function DialogDesgloseUnidades({
 							<span>Usar monto sugerido</span>
 						</label>
 
+						<label className='flex items-center gap-2 rounded-md border border-border/70 bg-card px-3 py-2 text-xs'>
+							<Checkbox
+								checked={usarMontoPersonalizado}
+								onCheckedChange={checked => setUsarMontoPersonalizado(checked === true)}
+							/>
+							<span>Usar monto personalizado</span>
+						</label>
+
 						<div className='space-y-2'>
 							<p className='text-xs font-medium text-foreground'>
 								Montos de ejemplo (UF total)
@@ -233,7 +245,7 @@ export default function DialogDesgloseUnidades({
 							</Button>
 							{!hayMontoConfigurado && (
 								<p className='text-xs text-destructive'>
-									Active el monto sugerido o agregue al menos un monto de ejemplo.
+									Active el monto sugerido, el monto personalizado o agregue al menos un monto de ejemplo.
 								</p>
 							)}
 						</div>
