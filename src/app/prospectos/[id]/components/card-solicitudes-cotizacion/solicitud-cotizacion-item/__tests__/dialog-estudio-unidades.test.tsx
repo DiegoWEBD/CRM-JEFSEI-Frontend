@@ -93,6 +93,7 @@ describe('DialogEstudioUnidades', () => {
 		expect(screen.getByText('Valor UF (CLP)')).toBeInTheDocument()
 		expect(screen.getByText('Tipo de seguro')).toBeInTheDocument()
 		expect(screen.getByText('Usar monto sugerido')).toBeInTheDocument()
+		expect(screen.getByText('Usar monto personalizado')).toBeInTheDocument()
 		expect(screen.getByRole('button', { name: 'Generar estudio' })).toBeInTheDocument()
 		expect(screen.getByRole('button', { name: 'Generar desglose' })).toBeInTheDocument()
 	})
@@ -153,6 +154,7 @@ describe('DialogEstudioUnidades', () => {
 				valor_uf: 39000,
 				tipo_seguro: 'colectiva',
 				usar_monto_sugerido: true,
+				usar_monto_personalizado: false,
 				montos_ejemplo: [],
 			})
 		})

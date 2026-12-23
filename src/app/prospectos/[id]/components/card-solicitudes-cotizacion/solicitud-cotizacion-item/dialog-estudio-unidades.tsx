@@ -52,6 +52,7 @@ interface FormValues {
 	cuotas: string
 	valorUf: string
 	usarMontoSugerido: boolean
+	usarMontoPersonalizado: boolean
 	montosEjemplo: string[]
 }
 
@@ -88,6 +89,7 @@ const validationSchema = Yup.object({
 		.min(0, 'Mínimo 0')
 		.required('Requerido'),
 	usarMontoSugerido: Yup.boolean().required(),
+	usarMontoPersonalizado: Yup.boolean().required(),
 	montosEjemplo: Yup.array().of(Yup.string().defined()).defined(),
 })
 
@@ -120,6 +122,7 @@ export default function DialogEstudioUnidades({
 			cuotas: '11',
 			valorUf: '',
 			usarMontoSugerido: true,
+			usarMontoPersonalizado: false,
 			montosEjemplo: [],
 		},
 		validationSchema,
@@ -166,7 +169,9 @@ export default function DialogEstudioUnidades({
 		.filter(m => Number.isFinite(m) && m > 0)
 
 	const hayMontoConfigurado =
-		formik.values.usarMontoSugerido || montosNumericos.length > 0
+		formik.values.usarMontoSugerido ||
+		formik.values.usarMontoPersonalizado ||
+		montosNumericos.length > 0
 
 	const cuotasNum = Number(formik.values.cuotas)
 	const ufNum = Number(formik.values.valorUf)
@@ -249,6 +254,7 @@ export default function DialogEstudioUnidades({
 			valor_uf: ufNum,
 			tipo_seguro: tipoSeguro,
 			usar_monto_sugerido: formik.values.usarMontoSugerido,
+			usar_monto_personalizado: formik.values.usarMontoPersonalizado,
 			montos_ejemplo: montosNumericos,
 		})
 
@@ -467,6 +473,19 @@ export default function DialogEstudioUnidades({
 									<span>Usar monto sugerido</span>
 								</label>
 
+								<label className='flex items-center gap-2 text-xs'>
+									<Checkbox
+										checked={formik.values.usarMontoPersonalizado}
+										onCheckedChange={checked =>
+											formik.setFieldValue(
+												'usarMontoPersonalizado',
+												checked === true,
+											)
+										}
+									/>
+									<span>Usar monto personalizado</span>
+								</label>
+
 								<div className='space-y-2'>
 									<p className='text-xs text-muted-foreground'>
 										Montos de ejemplo (UF total)
@@ -529,8 +548,8 @@ export default function DialogEstudioUnidades({
 									</Button>
 									{!hayMontoConfigurado && (
 										<p className='text-xs text-destructive'>
-											Para generar el desglose, active el monto sugerido o
-											agregue al menos un monto de ejemplo.
+											Para generar el desglose, active el monto sugerido, el
+											monto personalizado o agregue al menos un monto de ejemplo.
 										</p>
 									)}
 								</div>
