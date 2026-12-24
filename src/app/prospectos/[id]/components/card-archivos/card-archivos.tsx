@@ -19,7 +19,7 @@ import DialogEliminarArchivo from './dialog-eliminar-archivo/dialog-eliminar-arc
 import DialogSubirArchivo from './dialog-subir-archivo/dialog-subir-archivo'
 import ListaArchivos from './lista-archivos/lista-archivos'
 
-const TAMANO_PAGINA = 10
+const TAMANO_PAGINA = 5
 
 type CardArchivosProps = {
 	idProspecto: number
@@ -36,7 +36,7 @@ export default function CardArchivos({ idProspecto }: CardArchivosProps) {
 	const [archivoAEliminar, setArchivoAEliminar] = useState<Archivo | null>(null)
 
 	return (
-		<Card className='border-border bg-card shadow-none'>
+		<Card className='border-border bg-card shadow-none h-120'>
 			<CardHeader className='flex flex-col gap-2 border-b border-border pb-2 pt-3 sm:flex-row sm:items-center sm:justify-between'>
 				<CardTitle className='min-w-0 text-sm font-semibold leading-tight tracking-tight text-foreground'>
 					Archivos
