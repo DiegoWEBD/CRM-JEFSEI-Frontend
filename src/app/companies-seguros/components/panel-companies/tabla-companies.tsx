@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/card'
 import PermissionGuard from '@/components/layouts/guards/permission-guard'
 import Paginacion from '@/components/paginacion/paginacion'
 import CompanySeguro from '@/dominio/company-seguro/company-seguro'
-import { Calculator, Pencil, Percent, Trash2 } from 'lucide-react'
+import { Calculator, Pencil, Percent, ShieldCheck, Trash2 } from 'lucide-react'
 import { Skeleton } from '@/components/skeleton'
 
 import ResumenFactoresCuotas from './resumen-factores-cuotas'
@@ -19,6 +19,7 @@ type TablaCompaniesProps = {
 	onEditar: (company: CompanySeguro) => void
 	onFactores: (company: CompanySeguro) => void
 	onPrimaMinima: (company: CompanySeguro) => void
+	onConceptos: (company: CompanySeguro) => void
 	onEliminar: (company: CompanySeguro) => void
 }
 
@@ -27,12 +28,14 @@ function Acciones({
 	onEditar,
 	onFactores,
 	onPrimaMinima,
+	onConceptos,
 	onEliminar,
 }: {
 	company: CompanySeguro
 	onEditar: (company: CompanySeguro) => void
 	onFactores: (company: CompanySeguro) => void
 	onPrimaMinima: (company: CompanySeguro) => void
+	onConceptos: (company: CompanySeguro) => void
 	onEliminar: (company: CompanySeguro) => void
 }) {
 	return (
@@ -77,6 +80,18 @@ function Acciones({
 				<Button
 					variant='ghost'
 					size='icon'
+					className='size-8'
+					title='Coberturas y deducibles por producto'
+					onClick={() => onConceptos(company)}
+				>
+					<ShieldCheck className='size-4' />
+				</Button>
+			</PermissionGuard>
+
+			<PermissionGuard allowedPermissions={['ADMINISTRAR_COMPANIES']}>
+				<Button
+					variant='ghost'
+					size='icon'
 					className='size-8 text-destructive hover:text-destructive'
 					title='Eliminar compañía'
 					onClick={() => onEliminar(company)}
@@ -97,6 +112,7 @@ export default function TablaCompanies({
 	onEditar,
 	onFactores,
 	onPrimaMinima,
+	onConceptos,
 	onEliminar,
 }: TablaCompaniesProps) {
 	if (isFetching) {
@@ -145,6 +161,7 @@ export default function TablaCompanies({
 										onEditar={onEditar}
 										onFactores={onFactores}
 										onPrimaMinima={onPrimaMinima}
+										onConceptos={onConceptos}
 										onEliminar={onEliminar}
 									/>
 								</div>
@@ -200,6 +217,7 @@ export default function TablaCompanies({
 											onEditar={onEditar}
 											onFactores={onFactores}
 											onPrimaMinima={onPrimaMinima}
+											onConceptos={onConceptos}
 											onEliminar={onEliminar}
 										/>
 									</td>
