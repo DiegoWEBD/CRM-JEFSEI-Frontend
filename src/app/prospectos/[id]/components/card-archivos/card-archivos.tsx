@@ -23,7 +23,8 @@ type CardArchivosProps = {
 }
 
 export default function CardArchivos({ idProspecto }: CardArchivosProps) {
-	const { data: archivos, isLoading } = useObtenerArchivos(idProspecto)
+	const { data, isLoading } = useObtenerArchivos(idProspecto)
+	const archivos = data?.data
 	const [dialogSubir, setDialogSubir] = useState(false)
 	const [archivoAEliminar, setArchivoAEliminar] = useState<Archivo | null>(null)
 

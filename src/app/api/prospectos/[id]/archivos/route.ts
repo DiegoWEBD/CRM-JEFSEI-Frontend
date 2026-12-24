@@ -4,14 +4,27 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
 export async function GET(
-	_request: Request,
+	request: Request,
 	{ params }: { params: Promise<{ id: string }> },
 ) {
 	try {
 		const { id } = await params
 		const cookieStore = await cookies()
+		const { searchParams } = new URL(request.url)
 
-		const response = await axiosClient.get(`/prospectos/${id}/archivos`, {
+		const queryParams = new URLSearchParams()
+		const pagina = searchParams.get('pagina')
+		const tamanoPagina = searchParams.get('tamano_pagina')
+		const textoBusqueda = searchParams.get('texto_busqueda')
+
+		if (pagina) queryParams.set('pagina', pagina)
+		if (tamanoPagina) queryParams.set('tamano_pagina', tamanoPagina)
+		if (textoBusqueda) queryParams.set('texto_busqueda', textoBusqueda)
+
+		const query = queryParams.toString()
+		const url = `/prospectos/${id}/archivos${query ? `?${query}` : ''}`
+
+		const response = await axiosClient.get(url, {
 			headers: { Cookie: cookieStore.toString() },
 		})
 
