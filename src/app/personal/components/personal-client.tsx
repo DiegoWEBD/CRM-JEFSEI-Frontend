@@ -409,7 +409,10 @@ export default function PersonalClient() {
 														onAsignarRoles={setUsuarioARoles}
 														onRestablecerPassword={restablecerPassword}
 														onHabilitar={(u, habilitado) =>
-															habilitarMutation.mutate({ rut: u.rut, habilitado })
+															habilitarMutation.mutate({
+																rut: u.rut,
+																habilitado,
+															})
 														}
 														onEliminar={setUsuarioAEliminar}
 														onForzarCambio={

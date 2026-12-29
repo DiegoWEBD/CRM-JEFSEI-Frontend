@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/button'
+import PermissionGuard from '@/components/layouts/guards/permission-guard'
 import { ScrollArea } from '@/components/scroll-area'
 import Contacto from '@/dominio/contacto/contacto'
 import { Mail, Pencil, Phone, Trash2 } from 'lucide-react'
@@ -15,7 +16,13 @@ type ListaContactosProps = {
 const UMBRAL_SCROLL = 4
 const ALTURA_MAX = 'max-h-[min(320px,42vh)]'
 
-function TextoOVacio({ valor, icon }: { valor?: string | null; icon?: ReactNode }) {
+function TextoOVacio({
+	valor,
+	icon,
+}: {
+	valor?: string | null
+	icon?: ReactNode
+}) {
 	if (!valor) return <span className='text-muted-foreground'>—</span>
 	return (
 		<span className='flex items-center gap-1 text-foreground'>
@@ -44,23 +51,38 @@ export default function ListaContactos({
 							{contacto.nombre}
 						</p>
 						<div className='flex shrink-0 gap-0.5'>
-							<Button
-								variant='ghost'
-								size='icon-sm'
-								onClick={() => onEditar(contacto)}
-								aria-label='Editar contacto'
+							<PermissionGuard
+								allowedPermissions={[
+									'ACTUALIZAR_CONTACTO_TODOS',
+									'ACTUALIZAR_CONTACTO_PROPIOS',
+								]}
 							>
-								<Pencil className='h-3.5 w-3.5' />
-							</Button>
-							<Button
-								variant='ghost'
-								size='icon-sm'
-								onClick={() => onEliminar(contacto)}
-								aria-label='Eliminar contacto'
-								className='text-destructive hover:text-destructive'
+								<Button
+									variant='ghost'
+									size='icon-sm'
+									onClick={() => onEditar(contacto)}
+									aria-label='Editar contacto'
+								>
+									<Pencil className='h-3.5 w-3.5' />
+								</Button>
+							</PermissionGuard>
+
+							<PermissionGuard
+								allowedPermissions={[
+									'ELIMINAR_CONTACTO_TODOS',
+									'ELIMINAR_CONTACTO_PROPIOS',
+								]}
 							>
-								<Trash2 className='h-3.5 w-3.5' />
-							</Button>
+								<Button
+									variant='ghost'
+									size='icon-sm'
+									onClick={() => onEliminar(contacto)}
+									aria-label='Eliminar contacto'
+									className='text-destructive hover:text-destructive'
+								>
+									<Trash2 className='h-3.5 w-3.5' />
+								</Button>
+							</PermissionGuard>
 						</div>
 					</div>
 
@@ -86,5 +108,9 @@ export default function ListaContactos({
 		</div>
 	)
 
-	return usarScroll ? <ScrollArea className={ALTURA_MAX}>{grid}</ScrollArea> : grid
+	return usarScroll ? (
+		<ScrollArea className={ALTURA_MAX}>{grid}</ScrollArea>
+	) : (
+		grid
+	)
 }
