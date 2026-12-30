@@ -7,7 +7,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/dialog'
-import { Input } from '@/components/input'
 import { Label } from '@/components/label'
 import {
   Select,
@@ -16,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/select'
+import { Textarea } from '@/components/textarea'
 import CompanySeguro from '@/dominio/company-seguro/company-seguro'
 import { useActualizarConceptosCoberturaProductoCompany } from '@/hooks/companies-seguros/use-actualizar-conceptos-cobertura-producto-company'
 import { useConceptosCobertura } from '@/hooks/companies-seguros/use-conceptos-cobertura'
@@ -107,6 +107,9 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
 
   const cargando = loadingProductos || loadingConceptos || loadingValores
 
+  const claseTextarea =
+    'min-h-[58px] max-h-24 resize-none overflow-y-auto py-2 text-[13px] leading-5 md:text-[13px]'
+
   return (
     <Dialog
       open
@@ -114,15 +117,15 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
         if (!open) cerrarDialog()
       }}
     >
-      <DialogContent className='max-w-5xl'>
+      <DialogContent className='flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-5xl'>
         <DialogTitle>Coberturas y deducibles</DialogTitle>
         <DialogDescription>
           Define las coberturas y deducibles de <span className='font-medium'>{company.nombre}</span> por producto.
           Deja el valor vacío para no configurar una cobertura.
         </DialogDescription>
 
-        <form onSubmit={formik.handleSubmit} className='space-y-4'>
-          <div className='max-w-sm space-y-2'>
+        <form onSubmit={formik.handleSubmit} className='flex min-h-0 flex-1 flex-col gap-4'>
+          <div className='max-w-sm shrink-0 space-y-2'>
             <Label>Producto</Label>
             <Select
               value={idProductoEfectivo != null ? String(idProductoEfectivo) : undefined}
@@ -142,72 +145,86 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
             </Select>
           </div>
 
-          <div className='max-h-[55vh] overflow-auto rounded-md border border-border'>
-            <table className='w-full text-sm'>
-              <thead className='sticky top-0 bg-muted/60'>
-                <tr className='border-b border-border'>
-                  <th className='w-[34%] px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground'>
+          <div className='min-h-0 flex-1 overflow-auto rounded-md border border-border'>
+            {cargando && (
+              <p className='px-3 py-6 text-center text-sm text-muted-foreground'>
+                Cargando...
+              </p>
+            )}
+
+            {!cargando && conceptos.length === 0 && (
+              <p className='px-3 py-6 text-center text-sm text-muted-foreground'>
+                No hay conceptos de cobertura configurados.
+              </p>
+            )}
+
+            {!cargando && conceptos.length > 0 && (
+              <div>
+                <div className='sticky top-0 z-10 hidden grid-cols-[minmax(0,30%)_minmax(0,35%)_minmax(0,35%)] border-b border-border bg-muted/60 px-3 py-2 md:grid'>
+                  <div className='text-xs font-medium uppercase tracking-wide text-muted-foreground'>
                     Cobertura
-                  </th>
-                  <th className='w-[33%] px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground'>
+                  </div>
+                  <div className='px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground'>
                     Valor / sublímite
-                  </th>
-                  <th className='w-[33%] px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-muted-foreground'>
+                  </div>
+                  <div className='px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground'>
                     Deducible
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {cargando && (
-                  <tr>
-                    <td colSpan={3} className='px-3 py-6 text-center text-sm text-muted-foreground'>
-                      Cargando...
-                    </td>
-                  </tr>
-                )}
-                {!cargando && conceptos.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className='px-3 py-6 text-center text-sm text-muted-foreground'>
-                      No hay conceptos de cobertura configurados.
-                    </td>
-                  </tr>
-                )}
-                {!cargando && conceptos.map(c => {
-                  const fila = formik.values.filas[c.id] ?? { valor: '', deducible: '' }
-                  return (
-                    <tr key={c.id} className='border-b border-border/50 last:border-b-0 align-top'>
-                      <td className='px-3 py-2'>
-                        <p className='font-medium text-foreground'>{c.nombre}</p>
-                        {c.nota && (
-                          <p className='mt-0.5 text-xs text-muted-foreground'>{c.nota}</p>
-                        )}
-                      </td>
-                      <td className='px-3 py-2'>
-                        <Input
-                          name={`filas.${c.id}.valor`}
-                          value={fila.valor}
-                          onChange={formik.handleChange}
-                          placeholder='Ej: Monto asegurado completo'
-                          aria-label={`Valor ${c.nombre}`}
-                        />
-                      </td>
-                      <td className='px-3 py-2'>
-                        <Input
-                          name={`filas.${c.id}.deducible`}
-                          value={fila.deducible}
-                          onChange={formik.handleChange}
-                          placeholder='Sin deducible / vacío'
-                          aria-label={`Deducible ${c.nombre}`}
-                        />
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                  </div>
+                </div>
+
+                <div className='divide-y divide-border/50'>
+                  {conceptos.map(c => {
+                    const fila = formik.values.filas[c.id] ?? { valor: '', deducible: '' }
+                    return (
+                      <div
+                        key={c.id}
+                        className='grid grid-cols-1 gap-3 px-3 py-3 md:grid-cols-[minmax(0,30%)_minmax(0,35%)_minmax(0,35%)] md:items-start'
+                      >
+                        <div className='min-w-0'>
+                          <p className='font-medium text-foreground'>{c.nombre}</p>
+                          {c.nota && (
+                            <p className='mt-0.5 text-xs text-muted-foreground'>{c.nota}</p>
+                          )}
+                        </div>
+
+                        <div className='min-w-0 space-y-1.5 md:px-1'>
+                          <p className='text-xs font-medium text-muted-foreground md:hidden'>
+                            Valor / sublímite
+                          </p>
+                          <Textarea
+                            name={`filas.${c.id}.valor`}
+                            value={fila.valor}
+                            onChange={formik.handleChange}
+                            placeholder='Ej: Monto asegurado completo'
+                            aria-label={`Valor ${c.nombre}`}
+                            rows={2}
+                            className={claseTextarea}
+                          />
+                        </div>
+
+                        <div className='min-w-0 space-y-1.5 md:px-1'>
+                          <p className='text-xs font-medium text-muted-foreground md:hidden'>
+                            Deducible
+                          </p>
+                          <Textarea
+                            name={`filas.${c.id}.deducible`}
+                            value={fila.deducible}
+                            onChange={formik.handleChange}
+                            placeholder='Sin deducible / vacío'
+                            aria-label={`Deducible ${c.nombre}`}
+                            rows={2}
+                            className={claseTextarea}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className='flex justify-end gap-2'>
+          <div className='flex shrink-0 justify-end gap-2'>
             <Button type='button' variant='outline' onClick={cerrarDialog}>
               Cancelar
             </Button>
