@@ -18,6 +18,7 @@ import DialogEditarContacto from './dialog-editar-contacto/dialog-editar-contact
 import DialogEliminarContacto from './dialog-eliminar-contacto/dialog-eliminar-contacto'
 import DialogRegistrarContacto from './dialog-registrar-contacto/dialog-registrar-contacto'
 import ListaContactos from './lista-contactos/lista-contactos'
+import PermissionGuard from '@/components/layouts/guards/permission-guard'
 
 type CardContactosProps = {
 	idProspecto: number
@@ -32,20 +33,28 @@ export default function CardContactos({ idProspecto }: CardContactosProps) {
 	)
 
 	return (
-		<Card className='border-border bg-card shadow-none'>
+		<Card className='border-border bg-card shadow-none h-120'>
 			<CardHeader className='flex flex-col gap-2 border-b border-border pb-2 pt-3 sm:flex-row sm:items-center sm:justify-between'>
 				<CardTitle className='min-w-0 text-sm font-semibold leading-tight tracking-tight text-foreground'>
 					Información de contacto
 				</CardTitle>
-				<Button
-					type='button'
-					variant='outline'
-					size='sm'
-					className='h-8 text-xs'
-					onClick={() => setDialogRegistrar(true)}
+
+				<PermissionGuard
+					allowedPermissions={[
+						'REGISTRAR_CONTACTO_TODOS',
+						'REGISTRAR_CONTACTO_PROPIOS',
+					]}
 				>
-					Agregar contacto
-				</Button>
+					<Button
+						type='button'
+						variant='outline'
+						size='sm'
+						className='h-8 text-xs'
+						onClick={() => setDialogRegistrar(true)}
+					>
+						Agregar contacto
+					</Button>
+				</PermissionGuard>
 			</CardHeader>
 
 			<CardContent className='p-4'>
@@ -62,15 +71,23 @@ export default function CardContactos({ idProspecto }: CardContactosProps) {
 								No hay contactos registrados para este prospecto.
 							</EmptyDescription>
 						</EmptyHeader>
-						<Button
-							type='button'
-							variant='outline'
-							size='sm'
-							className='h-8 text-xs'
-							onClick={() => setDialogRegistrar(true)}
+
+						<PermissionGuard
+							allowedPermissions={[
+								'REGISTRAR_CONTACTO_TODOS',
+								'REGISTRAR_CONTACTO_PROPIOS',
+							]}
 						>
-							Agregar contacto
-						</Button>
+							<Button
+								type='button'
+								variant='outline'
+								size='sm'
+								className='h-8 text-xs'
+								onClick={() => setDialogRegistrar(true)}
+							>
+								Agregar contacto
+							</Button>
+						</PermissionGuard>
 					</Empty>
 				) : (
 					<ListaContactos

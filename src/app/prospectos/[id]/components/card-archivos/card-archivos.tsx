@@ -9,6 +9,7 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from '@/components/empty'
+import Paginacion from '@/components/paginacion/paginacion'
 import type Archivo from '@/dominio/archivo/archivo'
 import { useObtenerArchivos } from '@/hooks/archivos/use-obtener-archivos'
 import { FileText } from 'lucide-react'
@@ -18,17 +19,24 @@ import DialogEliminarArchivo from './dialog-eliminar-archivo/dialog-eliminar-arc
 import DialogSubirArchivo from './dialog-subir-archivo/dialog-subir-archivo'
 import ListaArchivos from './lista-archivos/lista-archivos'
 
+const TAMANO_PAGINA = 5
+
 type CardArchivosProps = {
 	idProspecto: number
 }
 
 export default function CardArchivos({ idProspecto }: CardArchivosProps) {
-	const { data: archivos, isLoading } = useObtenerArchivos(idProspecto)
+	const [pagina, setPagina] = useState(1)
+	const { data, isLoading } = useObtenerArchivos(idProspecto, {
+		pagina,
+		tamano_pagina: TAMANO_PAGINA,
+	})
+	const archivos = data?.data ?? []
 	const [dialogSubir, setDialogSubir] = useState(false)
 	const [archivoAEliminar, setArchivoAEliminar] = useState<Archivo | null>(null)
 
 	return (
-		<Card className='border-border bg-card shadow-none'>
+		<Card className='border-border bg-card shadow-none h-120'>
 			<CardHeader className='flex flex-col gap-2 border-b border-border pb-2 pt-3 sm:flex-row sm:items-center sm:justify-between'>
 				<CardTitle className='min-w-0 text-sm font-semibold leading-tight tracking-tight text-foreground'>
 					Archivos
@@ -47,7 +55,7 @@ export default function CardArchivos({ idProspecto }: CardArchivosProps) {
 			<CardContent className='p-4'>
 				{isLoading ? (
 					<CardArchivosSkeleton />
-				) : !archivos || archivos.length === 0 ? (
+				) : archivos.length === 0 ? (
 					<Empty>
 						<EmptyHeader>
 							<EmptyMedia variant='icon'>
@@ -69,11 +77,18 @@ export default function CardArchivos({ idProspecto }: CardArchivosProps) {
 						</Button>
 					</Empty>
 				) : (
-					<ListaArchivos
-						archivos={archivos}
-						idProspecto={idProspecto}
-						onEliminar={a => setArchivoAEliminar(a)}
-					/>
+					<>
+						<ListaArchivos
+							archivos={archivos}
+							idProspecto={idProspecto}
+							onEliminar={a => setArchivoAEliminar(a)}
+						/>
+						<Paginacion
+							pagina={data?.pagina ?? pagina}
+							totalPaginas={data?.total_paginas ?? 1}
+							onPaginaChange={setPagina}
+						/>
+					</>
 				)}
 			</CardContent>
 
@@ -88,6 +103,11 @@ export default function CardArchivos({ idProspecto }: CardArchivosProps) {
 				open={archivoAEliminar !== null}
 				onOpenChange={o => {
 					if (!o) setArchivoAEliminar(null)
+				}}
+				onEliminado={() => {
+					if (archivos.length === 1 && pagina > 1) {
+						setPagina(p => p - 1)
+					}
 				}}
 			/>
 		</Card>

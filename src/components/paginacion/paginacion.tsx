@@ -42,8 +42,6 @@ export default function Paginacion({
 	totalPaginas,
 	onPaginaChange,
 }: PaginacionProps) {
-	if (totalPaginas <= 1) return null
-
 	const paginas = generarPaginas(pagina, totalPaginas)
 
 	return (

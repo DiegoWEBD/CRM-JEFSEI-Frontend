@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from '@/components/button'
+import PermissionGuard from '@/components/layouts/guards/permission-guard'
 import { ScrollArea } from '@/components/scroll-area'
 import type Archivo from '@/dominio/archivo/archivo'
 import { Download, File, Trash2 } from 'lucide-react'
@@ -66,7 +67,7 @@ export default function ListaArchivos({
 					<th className='pb-1.5 font-medium' />
 				</tr>
 			</thead>
-			<tbody>
+			<tbody className='overflow-y-auto'>
 				{archivos.map(archivo => (
 					<tr
 						key={archivo.id}
@@ -94,15 +95,23 @@ export default function ListaArchivos({
 								>
 									<Download className='h-3.5 w-3.5' />
 								</Button>
-								<Button
-									variant='ghost'
-									size='icon-sm'
-									onClick={() => onEliminar(archivo)}
-									aria-label='Eliminar archivo'
-									className='text-destructive hover:text-destructive'
+
+								<PermissionGuard
+									allowedPermissions={[
+										'ADMINISTRAR_ARCHIVOS_TODOS',
+										'ADMINISTRAR_ARCHIVOS_PROPIOS',
+									]}
 								>
-									<Trash2 className='h-3.5 w-3.5' />
-								</Button>
+									<Button
+										variant='ghost'
+										size='icon-sm'
+										onClick={() => onEliminar(archivo)}
+										aria-label='Eliminar archivo'
+										className='text-destructive hover:text-destructive'
+									>
+										<Trash2 className='h-3.5 w-3.5' />
+									</Button>
+								</PermissionGuard>
 							</div>
 						</td>
 					</tr>

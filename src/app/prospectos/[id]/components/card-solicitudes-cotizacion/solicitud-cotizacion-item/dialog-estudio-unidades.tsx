@@ -21,8 +21,7 @@ import { Input } from '@/components/input'
 import { ScrollArea } from '@/components/scroll-area'
 import type Cotizacion from '@/dominio/cotizacion/cotizacion'
 import { ETIQUETAS_COBERTURA } from '@/dominio/cotizacion/cotizacion'
-import { useArmarEstudioUnidades } from '@/hooks/estudio-comercial/use-armar-estudio-unidades'
-import { useGenerarDesgloseUnidades } from '@/hooks/estudio-comercial/use-generar-desglose-unidades'
+import { useGenerarDocumentosUnidades } from '@/hooks/estudio-comercial/use-generar-documentos-unidades'
 import { useUfValue } from '@/hooks/uf/use-uf-value'
 import {
 	ESTADO_COTIZACION_LABELS,
@@ -111,8 +110,7 @@ export default function DialogEstudioUnidades({
 	lineaNegocioNombre,
 	nombreEjecutivo,
 }: DialogEstudioUnidadesProps) {
-	const armarMutation = useArmarEstudioUnidades()
-	const desgloseMutation = useGenerarDesgloseUnidades()
+	const generarMutation = useGenerarDocumentosUnidades()
 	const { cargando: cargandoUf, refrescar: fetchUf } = useUfValue()
 
 	const formik = useFormik<FormValues>({
@@ -152,8 +150,7 @@ export default function DialogEstudioUnidades({
 	const handleOpenChange = (next: boolean) => {
 		if (!next) {
 			formik.resetForm()
-			armarMutation.reset()
-			desgloseMutation.reset()
+			generarMutation.reset()
 		}
 		onOpenChange(next)
 	}
@@ -186,21 +183,13 @@ export default function DialogEstudioUnidades({
 		(formik.values.tipoSeguro === 'colectiva' ||
 			formik.values.tipoSeguro === 'individual')
 
-	const puedeGenerarEstudio =
-		baseValido &&
-		hayMontoConfigurado &&
-		!armarMutation.isPending &&
-		!desgloseMutation.isPending
-	const puedeGenerarDesglose =
-		baseValido &&
-		hayMontoConfigurado &&
-		!armarMutation.isPending &&
-		!desgloseMutation.isPending
+	const puedeGenerar =
+		baseValido && hayMontoConfigurado && !generarMutation.isPending
 
 	const tipoSeguro =
 		formik.values.tipoSeguro === 'individual' ? 'individual' : 'colectiva'
 
-	const handleGenerarEstudio = async () => {
+	const handleGenerarDocumentos = async () => {
 		const errors = await formik.validateForm()
 		if (Object.keys(errors).length > 0) {
 			formik.setTouched({
@@ -213,52 +202,8 @@ export default function DialogEstudioUnidades({
 		}
 		if (!hayMontoConfigurado) return
 
-		const response = await armarMutation.mutateAsync({
+		const { blob, nombreArchivo } = await generarMutation.mutateAsync({
 			id_proceso_comercial: idProcesoComercial,
-			ids_cotizacion: formik.values.idsCotizacion,
-			cantidad_cuotas: cuotasNum,
-			valor_uf: ufNum,
-			tipo_seguro: tipoSeguro,
-			usar_monto_sugerido: formik.values.usarMontoSugerido,
-			usar_monto_personalizado: formik.values.usarMontoPersonalizado,
-			montos_ejemplo: montosNumericos,
-		})
-
-		if (response.archivo_base64) {
-			const byteChars = atob(response.archivo_base64)
-			const byteNums = Array.from(byteChars, c => c.charCodeAt(0))
-			const byteArray = new Uint8Array(byteNums)
-			const esZip = response.nombre_archivo.toLowerCase().endsWith('.zip')
-			const blob = new Blob([byteArray], {
-				type: esZip
-					? 'application/zip'
-					: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-			})
-			const url = URL.createObjectURL(blob)
-			const a = document.createElement('a')
-			a.href = url
-			a.download = response.nombre_archivo
-			a.click()
-			URL.revokeObjectURL(url)
-		}
-
-		handleOpenChange(false)
-	}
-
-	const handleGenerarDesglose = async () => {
-		const errors = await formik.validateForm()
-		if (Object.keys(errors).length > 0) {
-			formik.setTouched({
-				idsCotizacion: true,
-				cuotas: true,
-				valorUf: true,
-				tipoSeguro: true,
-			})
-			return
-		}
-		if (!hayMontoConfigurado) return
-
-		const blob = await desgloseMutation.mutateAsync({
 			id_solicitud: idSolicitud,
 			ids_cotizacion: formik.values.idsCotizacion,
 			cantidad_cuotas: cuotasNum,
@@ -272,9 +217,11 @@ export default function DialogEstudioUnidades({
 		const url = URL.createObjectURL(blob)
 		const a = document.createElement('a')
 		a.href = url
-		a.download = `desglose_unidades_solicitud_${idSolicitud}.xlsx`
+		a.download = nombreArchivo
 		a.click()
 		URL.revokeObjectURL(url)
+
+		handleOpenChange(false)
 	}
 
 	return (
@@ -283,9 +230,8 @@ export default function DialogEstudioUnidades({
 				<DialogHeader className='shrink-0 border-b border-border px-4 py-3 pr-12'>
 					<DialogTitle className='text-base'>Estudio de unidades</DialogTitle>
 					<DialogDescription>
-						Seleccione las cotizaciones y configure los parámetros. Puede
-						generar el estudio o el desglose por unidad con la misma
-						configuración.
+						Seleccione las cotizaciones y configure los parámetros para generar
+						el estudio y el desglose por unidad en un solo paquete.
 					</DialogDescription>
 				</DialogHeader>
 
@@ -567,9 +513,9 @@ export default function DialogEstudioUnidades({
 							</div>
 						</div>
 
-						{(armarMutation.isError || desgloseMutation.isError) && (
+						{generarMutation.isError && (
 							<p className='text-xs text-destructive'>
-								Ocurrió un error al generar el archivo. Intente nuevamente.
+								Ocurrió un error al generar los documentos. Intente nuevamente.
 							</p>
 						)}
 					</div>
@@ -582,41 +528,24 @@ export default function DialogEstudioUnidades({
 						size='sm'
 						className='h-8 text-xs'
 						onClick={() => handleOpenChange(false)}
-						disabled={armarMutation.isPending || desgloseMutation.isPending}
+						disabled={generarMutation.isPending}
 					>
 						Cerrar
 					</Button>
-					<div className='flex flex-wrap items-center gap-2'>
-						<Button
-							type='button'
-							variant='outline'
-							size='sm'
-							className='h-8 text-xs'
-							disabled={!puedeGenerarDesglose}
-							onClick={() => void handleGenerarDesglose()}
-						>
-							{desgloseMutation.isPending ? (
-								<Loader2 className='mr-1 size-3 animate-spin' />
-							) : (
-								<Download className='mr-1 size-3' />
-							)}
-							Generar desglose
-						</Button>
-						<Button
-							type='button'
-							size='sm'
-							className='h-8 text-xs'
-							disabled={!puedeGenerarEstudio}
-							onClick={() => void handleGenerarEstudio()}
-						>
-							{armarMutation.isPending ? (
-								<Loader2 className='mr-1 size-3 animate-spin' />
-							) : (
-								<Download className='mr-1 size-3' />
-							)}
-							Generar estudio
-						</Button>
-					</div>
+					<Button
+						type='button'
+						size='sm'
+						className='h-8 text-xs'
+						disabled={!puedeGenerar}
+						onClick={() => void handleGenerarDocumentos()}
+					>
+						{generarMutation.isPending ? (
+							<Loader2 className='mr-1 size-3 animate-spin' />
+						) : (
+							<Download className='mr-1 size-3' />
+						)}
+						Generar documentos
+					</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

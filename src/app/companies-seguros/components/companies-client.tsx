@@ -11,6 +11,7 @@ import { useState } from 'react'
 
 import DialogFactoresCuotas from './dialog-factores-cuotas/dialog-factores-cuotas'
 import DialogPrimaMinimaUnidades from './dialog-prima-minima-unidades/dialog-prima-minima-unidades'
+import DialogConceptosCobertura from './dialog-conceptos-cobertura/dialog-conceptos-cobertura'
 import DialogRegistrarCompany from './dialog-registrar-company/dialog-registrar-company'
 import FiltrosCompanies from './panel-companies/filtros-companies'
 import TablaCompanies from './panel-companies/tabla-companies'
@@ -43,6 +44,9 @@ export default function CompaniesClient({ initialData }: CompaniesClientProps) {
 		null,
 	)
 	const [companyAPrimaMinima, setCompanyAPrimaMinima] = useState<CompanySeguro | null>(
+		null,
+	)
+	const [companyAConceptos, setCompanyAConceptos] = useState<CompanySeguro | null>(
 		null,
 	)
 	const [companyAEliminar, setCompanyAEliminar] = useState<CompanySeguro | null>(
@@ -95,6 +99,7 @@ export default function CompaniesClient({ initialData }: CompaniesClientProps) {
 						onEditar={abrirDialogRenombrar}
 						onFactores={setCompanyAFactores}
 						onPrimaMinima={setCompanyAPrimaMinima}
+						onConceptos={setCompanyAConceptos}
 						onEliminar={setCompanyAEliminar}
 					/>
 				</div>
@@ -119,6 +124,14 @@ export default function CompaniesClient({ initialData }: CompaniesClientProps) {
 					key={companyAPrimaMinima.id}
 					company={companyAPrimaMinima}
 					cerrarDialog={() => setCompanyAPrimaMinima(null)}
+				/>
+			)}
+
+			{companyAConceptos && (
+				<DialogConceptosCobertura
+					key={companyAConceptos.id}
+					company={companyAConceptos}
+					cerrarDialog={() => setCompanyAConceptos(null)}
 				/>
 			)}
 

@@ -17,6 +17,7 @@ type DialogEliminarArchivoProps = {
 	archivo: Archivo | null
 	open: boolean
 	onOpenChange: (open: boolean) => void
+	onEliminado?: () => void
 }
 
 export default function DialogEliminarArchivo({
@@ -24,6 +25,7 @@ export default function DialogEliminarArchivo({
 	archivo,
 	open,
 	onOpenChange,
+	onEliminado,
 }: DialogEliminarArchivoProps) {
 	const mutation = useEliminarArchivo(idProspecto)
 
@@ -31,6 +33,7 @@ export default function DialogEliminarArchivo({
 
 	const handleConfirmar = async () => {
 		await mutation.mutateAsync(archivo.id)
+		onEliminado?.()
 		onOpenChange(false)
 	}
 

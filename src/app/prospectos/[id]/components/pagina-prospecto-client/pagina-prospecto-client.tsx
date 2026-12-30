@@ -1,6 +1,5 @@
 'use client'
 
-import AuthGuard from '@/components/layouts/guards/auth-guard'
 import PermissionGuard from '@/components/layouts/guards/permission-guard'
 import PanelBody from '@/components/paneles/panel-layout/panel-body/panel-body'
 import PanelLayout from '@/components/paneles/panel-layout/panel-layout'
@@ -63,9 +62,11 @@ export default function PaginaProspectoClient({
 					<CardContactos idProspecto={prospecto.id} />
 				</PermissionGuard>
 
-				<AuthGuard>
+				<PermissionGuard
+					allowedPermissions={['VER_ARCHIVOS_TODOS', 'VER_ARCHIVOS_PROPIOS']}
+				>
 					<CardArchivos idProspecto={prospecto.id} />
-				</AuthGuard>
+				</PermissionGuard>
 			</PanelBody>
 
 			<PermissionGuard
