@@ -21,7 +21,8 @@ import { useActualizarConceptosCoberturaProductoCompany } from '@/hooks/companie
 import { useConceptosCobertura } from '@/hooks/companies-seguros/use-conceptos-cobertura'
 import { useConceptosCoberturaProductoCompany } from '@/hooks/companies-seguros/use-conceptos-cobertura-producto-company'
 import { useProductosSelector } from '@/hooks/companies-seguros/use-productos-selector'
-import { useEffect, useMemo, useState } from 'react'
+import { useFormik } from 'formik'
+import { useMemo, useState } from 'react'
 
 type Props = {
   company: CompanySeguro
@@ -29,24 +30,25 @@ type Props = {
 }
 
 type FilaValor = { valor: string; deducible: string }
+type FormValues = { filas: Record<number, FilaValor> }
 
 export default function DialogConceptosCobertura({ company, cerrarDialog }: Props) {
   const { data: productos, isLoading: loadingProductos } = useProductosSelector()
   const { data: conceptosResp, isLoading: loadingConceptos } = useConceptosCobertura()
 
   const [idProducto, setIdProducto] = useState<number | null>(null)
-  const [filas, setFilas] = useState<Record<number, FilaValor>>({})
 
   // Producto por defecto: 'unidades' si existe, si no el primero.
-  useEffect(() => {
-    if (!productos || productos.length === 0 || idProducto != null) return
-    const unidades = productos.find(p => p.codigo === 'unidades')
-    setIdProducto((unidades ?? productos[0]).id)
-  }, [productos, idProducto])
+  const productoDefectoId = useMemo(() => {
+    if (!productos || productos.length === 0) return null
+    return (productos.find(p => p.codigo === 'unidades') ?? productos[0]).id
+  }, [productos])
+
+  const idProductoEfectivo = idProducto ?? productoDefectoId
 
   const { data: valoresResp, isLoading: loadingValores } = useConceptosCoberturaProductoCompany(
     company.id,
-    idProducto,
+    idProductoEfectivo,
   )
 
   const conceptos = useMemo(() => {
@@ -55,16 +57,15 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
     return [...lista].sort((a, b) => a.orden - b.orden || a.id - b.id)
   }, [conceptosResp])
 
-  // Sincroniza el formulario cuando cambian producto/valores cargados.
-  useEffect(() => {
-    if (!conceptosResp) return
-    const rawConceptos = conceptosResp?.data ?? conceptosResp
-    const listaConceptos = Array.isArray(rawConceptos) ? rawConceptos : []
+  const mutation = useActualizarConceptosCoberturaProductoCompany()
+
+  const initialValues = useMemo<FormValues>(() => {
     const rawValores = valoresResp?.data ?? valoresResp
-    const listaValores = Array.isArray(rawValores) ? rawValores : []
+    const listaValores: Array<{ id_concepto: number; valor: string | null; deducible: string | null }> =
+      Array.isArray(rawValores) ? rawValores : []
 
     const base: Record<number, FilaValor> = {}
-    for (const c of listaConceptos) {
+    for (const c of conceptos) {
       base[c.id] = { valor: '', deducible: '' }
     }
     for (const v of listaValores) {
@@ -73,42 +74,36 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
         deducible: v.deducible ?? '',
       }
     }
-    setFilas(base)
-  }, [conceptosResp, valoresResp, idProducto])
+    return { filas: base }
+  }, [conceptos, valoresResp])
 
-  const mutation = useActualizarConceptosCoberturaProductoCompany()
+  const formik = useFormik<FormValues>({
+    initialValues,
+    enableReinitialize: true,
+    onSubmit: async values => {
+      if (idProductoEfectivo == null) return
 
-  const handleChange = (idConcepto: number, campo: keyof FilaValor, valor: string) => {
-    setFilas(prev => ({
-      ...prev,
-      [idConcepto]: { ...(prev[idConcepto] ?? { valor: '', deducible: '' }), [campo]: valor },
-    }))
-  }
+      const valores = conceptos
+        .map(c => {
+          const fila = values.filas[c.id] ?? { valor: '', deducible: '' }
+          const valor = fila.valor.trim()
+          const deducible = fila.deducible.trim()
+          return {
+            id_concepto: c.id,
+            valor,
+            deducible: deducible === '' ? null : deducible,
+          }
+        })
+        .filter(v => v.valor !== '')
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (idProducto == null) return
-
-    const valores = conceptos
-      .map(c => {
-        const fila = filas[c.id] ?? { valor: '', deducible: '' }
-        const valor = fila.valor.trim()
-        const deducible = fila.deducible.trim()
-        return {
-          id_concepto: c.id,
-          valor,
-          deducible: deducible === '' ? null : deducible,
-        }
-      })
-      .filter(v => v.valor !== '')
-
-    try {
-      await mutation.mutateAsync({ idCompany: company.id, idProducto, valores })
-      cerrarDialog()
-    } catch {
-      // El error se notifica globalmente (MutationCache onError).
-    }
-  }
+      try {
+        await mutation.mutateAsync({ idCompany: company.id, idProducto: idProductoEfectivo, valores })
+        cerrarDialog()
+      } catch {
+        // El error se notifica globalmente (MutationCache onError).
+      }
+    },
+  })
 
   const cargando = loadingProductos || loadingConceptos || loadingValores
 
@@ -126,11 +121,11 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
           Deja el valor vacío para no configurar una cobertura.
         </DialogDescription>
 
-        <form onSubmit={handleSubmit} className='space-y-4'>
+        <form onSubmit={formik.handleSubmit} className='space-y-4'>
           <div className='max-w-sm space-y-2'>
             <Label>Producto</Label>
             <Select
-              value={idProducto != null ? String(idProducto) : undefined}
+              value={idProductoEfectivo != null ? String(idProductoEfectivo) : undefined}
               onValueChange={v => setIdProducto(Number(v))}
               disabled={loadingProductos || !productos?.length}
             >
@@ -178,7 +173,7 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
                   </tr>
                 )}
                 {!cargando && conceptos.map(c => {
-                  const fila = filas[c.id] ?? { valor: '', deducible: '' }
+                  const fila = formik.values.filas[c.id] ?? { valor: '', deducible: '' }
                   return (
                     <tr key={c.id} className='border-b border-border/50 last:border-b-0 align-top'>
                       <td className='px-3 py-2'>
@@ -189,16 +184,18 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
                       </td>
                       <td className='px-3 py-2'>
                         <Input
+                          name={`filas.${c.id}.valor`}
                           value={fila.valor}
-                          onChange={e => handleChange(c.id, 'valor', e.target.value)}
+                          onChange={formik.handleChange}
                           placeholder='Ej: Monto asegurado completo'
                           aria-label={`Valor ${c.nombre}`}
                         />
                       </td>
                       <td className='px-3 py-2'>
                         <Input
+                          name={`filas.${c.id}.deducible`}
                           value={fila.deducible}
-                          onChange={e => handleChange(c.id, 'deducible', e.target.value)}
+                          onChange={formik.handleChange}
                           placeholder='Sin deducible / vacío'
                           aria-label={`Deducible ${c.nombre}`}
                         />
@@ -214,8 +211,11 @@ export default function DialogConceptosCobertura({ company, cerrarDialog }: Prop
             <Button type='button' variant='outline' onClick={cerrarDialog}>
               Cancelar
             </Button>
-            <Button type='submit' disabled={mutation.isPending || idProducto == null || cargando}>
-              {mutation.isPending ? 'Guardando...' : 'Guardar'}
+            <Button
+              type='submit'
+              disabled={mutation.isPending || formik.isSubmitting || idProductoEfectivo == null || cargando}
+            >
+              {mutation.isPending || formik.isSubmitting ? 'Guardando...' : 'Guardar'}
             </Button>
           </div>
         </form>
